@@ -382,11 +382,11 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
           />
           <div className="absolute inset-0 bg-gradient-to-t from-white/75 via-white/25 to-transparent pointer-events-none" />
 
-          {/* Rain Puddle */}
+          {/* Rain Puddle under Daisy's feet */}
           {scenario === 'rainy' && (
             <div
               aria-hidden="true"
-              className="w-44 h-8 rounded-full bg-[#78C2E0]/75 border-2 border-white/90 -mb-5 relative z-10 shadow-sm"
+              className="absolute bottom-9 left-1/2 -translate-x-1/2 w-48 h-8 rounded-full bg-[#78C2E0]/75 border-2 border-white/90 z-0 shadow-sm pointer-events-none"
             />
           )}
 
