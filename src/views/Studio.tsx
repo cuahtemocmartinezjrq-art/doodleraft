@@ -16,6 +16,7 @@ import { ALL_WORKSHEET_TEMPLATES } from '@/lib/worksheetGenerator';
 import { buildPlanFromGuided, createDefaultGameConfig, DEFAULT_GUIDED_INPUT } from '@/lib/goalToPlay';
 import { CharacterPortrait } from '@/components/AnimatedCharacter';
 import { getCharacterForActivity } from '@/lib/activityRegistry';
+import { matchBundleForGoal } from '@/lib/playPracticePrint';
 
 export type StudioView = 'studio' | 'copilot' | 'games' | 'printables' | 'planner' | 'progress' | 'social' | 'settings';
 
@@ -412,6 +413,45 @@ export default function Studio({ goView }: Props) {
               ))}
             </div>
           </div>
+
+          {/* Phase 7: Unified PLAY · PRACTICE · PRINT Goal Bundle */}
+          {(() => {
+            const activeGoalTitle = activePatient.goals.find((g) => g.id === selectedGoalId)?.title ?? activePatient.goals[0]?.title ?? '';
+            const ppp = matchBundleForGoal(activeGoalTitle);
+            const pppGame = GAME_CATALOG.find((g) => g.id === ppp.gameId);
+            const es = settings.language === 'es';
+            return (
+              <div className="card p-5 space-y-3 border-sage-400/60 bg-gradient-to-br from-[#FFFDF8] to-[#DDF1DB]/50">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="badge bg-forest-700 text-ivory">Play · Practice · Print</span>
+                  <span className="text-[11px] font-bold text-forest-600">{ppp.discipline}</span>
+                </div>
+                <div className="font-display font-bold text-sm text-forest-800">
+                  {es ? ppp.titleEs : ppp.title}
+                </div>
+                <div className="text-xs text-forest-700 space-y-1.5">
+                  <p><b>Hands-On:</b> {es ? ppp.handsOnActivityEs : ppp.handsOnActivity}</p>
+                  <p><b>Caregiver Home Tip:</b> {es ? ppp.caregiverHomeTipEs : ppp.caregiverHomeTip}</p>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {pppGame && (
+                    <button
+                      onClick={() => launchGame({ config: createDefaultGameConfig(pppGame, { theme: activePatient.preferredTheme, difficulty: settings.difficulty }), returnTo: 'therapist' })}
+                      className="btn-honey !py-2 !px-3 min-h-[40px] text-xs"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-forest-900" /> Play Game
+                    </button>
+                  )}
+                  <button
+                    onClick={() => goView('printables')}
+                    className="btn-secondary !py-2 !px-3 min-h-[40px] text-xs"
+                  >
+                    <FileText className="w-3.5 h-3.5" /> Print / Draw on Page
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Pinned Favorites & Recently Used */}
           <div className="card p-5 space-y-4">
