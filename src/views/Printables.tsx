@@ -366,7 +366,7 @@ export default function Printables() {
           <button onClick={clearFilters} className="btn-primary min-h-[44px]">Clear all filters</button>
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
           {filtered.map((tpl) => {
             const checked = packetIds.includes(tpl.id);
             const fav = favoriteIds.includes(`ws:${tpl.id}`);
@@ -374,7 +374,7 @@ export default function Printables() {
             const rendered = thumbs[tpl.id];
             const es = lang === 'es';
             return (
-              <div key={tpl.id} className="card p-4 flex gap-3.5 hover:border-forest-400 transition">
+              <div key={tpl.id} className="card p-3 sm:p-4 flex gap-3 min-w-0 overflow-hidden hover:border-forest-400 transition">
                 <div className="flex flex-col items-center gap-2 shrink-0">
                   <button
                     onClick={() => togglePacket(tpl.id)}
