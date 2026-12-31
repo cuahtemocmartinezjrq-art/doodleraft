@@ -19,6 +19,15 @@ function mascotIcon(id: MascotId) {
   return <OllieOtter size={52} animate={false} />;
 }
 
+const base = import.meta.env.BASE_URL;
+const GAME_ART: Record<string, string> = {
+  'dress-up': `${base}art/hero-ollie.jpg`,
+  'little-river-market': `${base}art/river-market.jpg`,
+  'morning-routine': `${base}art/morning-routine.jpg`,
+  'river-rescue': `${base}art/river-rescue.jpg`,
+  'rainbow-cove': `${base}art/art-studio.jpg`,
+};
+
 const ACCENT_BG: Record<string, string> = {
   mint: 'from-mint-100 to-cream-50 border-mint-200',
   honey: 'from-honey-100 to-cream-50 border-honey-200',
@@ -144,52 +153,69 @@ export default function GameLibrary() {
         {filtered.map((g) => {
           const fav = favoriteIds.includes(g.id);
           const added = addedId === g.id;
+          const art = GAME_ART[g.id];
           return (
-            <div key={g.id} className={`rounded-3xl bg-gradient-to-br ${ACCENT_BG[g.accent]} border-2 p-5 shadow-soft flex flex-col justify-between gap-4 hover:shadow-card transition`}>
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="bg-white/85 rounded-2xl p-2 shadow-soft">{mascotIcon(g.mascot)}</div>
-                  <div className="flex items-center gap-1.5">
-                    {g.flagship && (
-                      <span className="badge bg-honey-200 text-forest-900">
-                        <Sparkles className="w-3 h-3" /> Flagship
-                      </span>
-                    )}
-                    <button
-                      onClick={() => toggleFavorite(g.id)}
-                      aria-label="Toggle favorite"
-                      className="p-2 rounded-full bg-white/80 hover:bg-white transition"
-                    >
-                      <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-400'}`} />
-                    </button>
+            <div key={g.id} className={`rounded-3xl bg-gradient-to-br ${ACCENT_BG[g.accent]} border-2 overflow-hidden shadow-soft flex flex-col justify-between hover:shadow-card transition`}>
+              {art && (
+                <div className="aspect-[16/10] w-full overflow-hidden relative">
+                  <img src={art} alt={g.title} className="w-full h-full object-cover" />
+                  <button
+                    onClick={() => toggleFavorite(g.id)}
+                    aria-label="Toggle favorite"
+                    className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 hover:bg-white shadow-soft transition"
+                  >
+                    <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-400'}`} />
+                  </button>
+                </div>
+              )}
+              <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                <div className="space-y-3">
+                  {!art && (
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="bg-white/85 rounded-2xl p-2 shadow-soft">{mascotIcon(g.mascot)}</div>
+                      <button
+                        onClick={() => toggleFavorite(g.id)}
+                        aria-label="Toggle favorite"
+                        className="p-2 rounded-full bg-white/80 hover:bg-white transition"
+                      >
+                        <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-400'}`} />
+                      </button>
+                    </div>
+                  )}
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-display font-extrabold text-lg text-forest-800">{es ? g.titleEs : g.title}</h3>
+                      {g.flagship && (
+                        <span className="badge bg-honey-200 text-forest-900">
+                          <Sparkles className="w-3 h-3" /> Flagship
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-forest-600 mt-1 leading-relaxed">{es ? g.taglineEs : g.tagline}</p>
                   </div>
+                  <div className="flex flex-wrap gap-1">
+                    {g.disciplines.map((d) => (
+                      <span key={d} className="badge bg-forest-700 text-cream-50 text-[10px]">{d}</span>
+                    ))}
+                    {g.skills.slice(0, 2).map((s) => (
+                      <span key={s} className="badge bg-white/85 text-forest-700 text-[10px] border border-cream-300">{s}</span>
+                    ))}
+                    <span className="badge bg-white/70 text-forest-500 text-[10px]">{g.ageRange[0]}–{g.ageRange[1]}y</span>
+                  </div>
+                  {g.clinicalNote && (
+                    <p className="text-[10px] text-forest-500 italic">{g.clinicalNote}</p>
+                  )}
                 </div>
-                <div>
-                  <h3 className="font-display font-extrabold text-lg text-forest-800">{es ? g.titleEs : g.title}</h3>
-                  <p className="text-xs text-forest-600 mt-1 leading-relaxed">{es ? g.taglineEs : g.tagline}</p>
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {g.disciplines.map((d) => (
-                    <span key={d} className="badge bg-forest-700 text-cream-50 text-[10px]">{d}</span>
-                  ))}
-                  {g.skills.slice(0, 2).map((s) => (
-                    <span key={s} className="badge bg-white/85 text-forest-700 text-[10px] border border-cream-300">{s}</span>
-                  ))}
-                  <span className="badge bg-white/70 text-forest-500 text-[10px]">{g.ageRange[0]}–{g.ageRange[1]}y</span>
-                </div>
-                {g.clinicalNote && (
-                  <p className="text-[10px] text-forest-500 italic">{g.clinicalNote}</p>
-                )}
-              </div>
 
-              <div className="flex gap-2">
-                <button onClick={() => handlePlay(g.id)} className="btn-primary flex-1 text-xs !py-2">
-                  <Play className="w-3.5 h-3.5" /> Play
-                </button>
-                <button onClick={() => handleAdd(g.id)} className="btn-secondary text-xs !py-2 !px-3">
-                  {added ? <Check className="w-3.5 h-3.5 text-mint-600" /> : <Plus className="w-3.5 h-3.5" />}
-                  {added ? 'Added' : 'Plan'}
-                </button>
+                <div className="flex gap-2">
+                  <button onClick={() => handlePlay(g.id)} className="btn-primary flex-1 text-xs !py-2">
+                    <Play className="w-3.5 h-3.5" /> Play
+                  </button>
+                  <button onClick={() => handleAdd(g.id)} className="btn-secondary text-xs !py-2 !px-3">
+                    {added ? <Check className="w-3.5 h-3.5 text-mint-600" /> : <Plus className="w-3.5 h-3.5" />}
+                    {added ? 'Added' : 'Plan'}
+                  </button>
+                </div>
               </div>
             </div>
           );

@@ -285,17 +285,15 @@ export function MiloDino({ size = 88, mood = 'happy', className = '' }: MascotPr
   );
 }
 
-export function BrandMark({ size = 38 }: { size?: number }) {
+export function BrandMark({ size = 40 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <rect width="40" height="40" rx="13" fill="#183F3B" />
-      <path d="M6 27c3.5-4.5 7-4.5 10.5 0s7 4.5 10.5 0 4-3 7-1" stroke="#91C9B5" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <circle cx="20" cy="14" r="7.5" fill="#F6CE75" />
-      <circle cx="17.3" cy="13.2" r="1.3" fill="#183F3B" />
-      <circle cx="22.7" cy="13.2" r="1.3" fill="#183F3B" />
-      <ellipse cx="15.2" cy="15.2" rx="1.6" ry="1" fill="#ECA99B" />
-      <ellipse cx="24.8" cy="15.2" rx="1.6" ry="1" fill="#ECA99B" />
-      <path d="M18 16.5c1.2 1.1 2.8 1.1 4 0" stroke="#183F3B" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true">
+      {/* Warm rising sun + rays */}
+      <path d="M22 4 V8 M11 9 L14 12 M33 9 L30 12 M7 19 H11 M33 19 H37" stroke="#F6CE75" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M13 22 A9 9 0 0 1 31 22 Z" fill="#F6CE75" stroke="#CE9623" strokeWidth="1.4" />
+      {/* River waves */}
+      <path d="M6 27 Q14 22 22 27 T38 27" fill="none" stroke="#42957A" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M9 33 Q16 29 23 33 T36 33" fill="none" stroke="#183F3B" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }
