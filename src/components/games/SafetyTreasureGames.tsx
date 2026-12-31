@@ -125,6 +125,11 @@ export function SafetyTownGame({ config, onTrial, onComplete }: PlayableGameProp
         ))}
       </div>
       {feedback && <p className="text-xs font-bold text-teal-500 text-center">{feedback}</p>}
+      <p className="text-[11px] font-semibold text-forest-500 text-center">
+        {es
+          ? 'Escenario simulado: revisar con el profesional tratante antes de generalizar a la comunidad.'
+          : 'Simulated safety scenario: review with the treating clinician; game completion does not certify real-world safety.'}
+      </p>
     </div>
   );
 }

@@ -164,7 +164,12 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => speakPrompt(speech, config.language, true)} className="btn-secondary !py-2 !px-3 text-xs rounded-full" title="Hear Pip">
+          <button
+            type="button"
+            onClick={() => speakPrompt(speech, config.language, true)}
+            className="btn-secondary !py-2 !px-3 text-xs rounded-full min-h-[44px]"
+            title="Hear Pip"
+          >
             <Volume2 className="w-4 h-4" />
           </button>
           <span className="badge bg-mint-200 text-forest-900 text-xs sm:text-sm py-1.5 px-3">
