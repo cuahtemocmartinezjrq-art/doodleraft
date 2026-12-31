@@ -113,3 +113,8 @@ export function speakPrompt(text: string, lang: 'en' | 'es', enabled: boolean) {
     /* ignore speech errors in headless environments */
   }
 }
+
+export function pickLine(lines: string[]): string {
+  return lines[Math.floor(Math.random() * lines.length)];
+}
+

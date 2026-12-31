@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShoppingBasket, Check, RotateCcw, Coins, Volume2 } from 'lucide-react';
 import { WillowDuck } from '@/components/Mascots';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
-import { playChime, speakPrompt } from '@/lib/sound';
+import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
 
 interface StoreItem {
@@ -89,7 +89,9 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
     if (onList) {
       playChime('pop', config.soundEnabled);
       onTrial('independent', Date.now() - startRef.current);
-      const msg = es ? `¡Genial! ¡${item.labelEs} en la canasta!` : `Yum! ${item.label} added to your basket!`;
+      const msg = es
+        ? pickLine([`¡Genial! ¡${item.labelEs} en la canasta!`, `¡Qué rico! ${item.labelEs} listo.`])
+        : pickLine([`Yum! ${item.label} added to your basket!`, `Great eyes! Got the ${item.label}!`, `Quack! ${item.label} is in!`]);
       setSpeech(msg);
     } else {
       playChime('tryAgain', config.soundEnabled);

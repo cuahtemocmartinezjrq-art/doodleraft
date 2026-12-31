@@ -3,9 +3,10 @@
  * target count, and optional timer. Never punishes wrong taps. */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Check } from 'lucide-react';
+import { Search, Check, Volume2 } from 'lucide-react';
 import { PipFrog } from '@/components/Mascots';
-import { playChime } from '@/lib/sound';
+import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
+import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
 import type { ThemeId } from '@/lib/gameCatalog';
 
@@ -57,8 +58,16 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
 
   const [found, setFound] = useState<number[]>([]);
   const [elapsed, setElapsed] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [burst, setBurst] = useState(false);
+  const [speech, setSpeech] = useState(
+    es ? `¡Ayúdame a encontrar ${targetCount} ${themeDef.target.labelEs}!` : `Ribbit! Help me spot ${targetCount} ${themeDef.target.label}!`
+  );
   const startRef = useRef(Date.now());
+
+  useEffect(() => {
+    speakPrompt(speech, config.language, config.soundEnabled);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setElapsed((s) => s + 1), 1000);
@@ -68,22 +77,31 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
   const tapNode = (node: SceneNode) => {
     if (found.includes(node.id)) return;
     if (node.isTarget) {
-      playChime('success', config.soundEnabled);
+      playChime('pop', config.soundEnabled);
       onTrial('independent', Date.now() - startRef.current);
       startRef.current = Date.now();
       const next = [...found, node.id];
       setFound(next);
-      setFeedback(es ? '¡Lo encontraste!' : 'Nice spotting!');
+      const line = es
+        ? pickLine(['¡Lo encontraste!', '¡Súper ojo!', '¡Excelente, sigue así!'])
+        : pickLine(['Awesome spotting!', 'Ribbit! You found one!', 'Eagle eyes! Nice job!', 'Woohoo! Keep going!']);
+      setSpeech(line);
+      speakPrompt(line, config.language, config.soundEnabled);
       if (next.length >= targetCount) {
+        setBurst(true);
         playChime('celebrate', config.soundEnabled);
         setTimeout(() => {
+          setBurst(false);
           onComplete(`River Rescue (${config.theme}, ${config.visualClutter} clutter): found ${targetCount}/${targetCount}`);
-        }, config.reduceMotion ? 150 : 600);
+        }, config.reduceMotion ? 150 : 650);
       }
     } else {
       playChime('tryAgain', config.soundEnabled);
       onTrial('incorrect', Date.now() - startRef.current);
-      setFeedback(es ? `Sigue buscando ${themeDef.target.emoji}` : `Keep scanning for ${themeDef.target.emoji}!`);
+      const line = es
+        ? `Sigue buscando ${themeDef.target.emoji}`
+        : pickLine([`Keep scanning for ${themeDef.target.emoji}!`, `Close! Look for ${themeDef.target.emoji}!`]);
+      setSpeech(line);
     }
   };
 
@@ -92,22 +110,23 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap bg-white rounded-2xl px-4 py-3 border border-cream-300 shadow-soft">
+      <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
+      <div className="flex items-center justify-between gap-3 flex-wrap bg-white rounded-3xl px-4 py-3 border border-cream-300 shadow-soft">
         <div className="flex items-center gap-3">
-          <PipFrog size={52} mood={found.length >= targetCount ? 'cheering' : 'happy'} />
-          <div>
-            <div className="flex items-center gap-2 font-display font-extrabold text-forest-800">
+          <PipFrog size={58} mood={found.length >= targetCount ? 'cheering' : 'happy'} />
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-display font-extrabold text-forest-800 text-sm">
               <Search className="w-4 h-4 text-mint-600" />
               {es ? `Encuentra ${targetCount} ${themeDef.target.labelEs}` : `Find ${targetCount} ${themeDef.target.label}`}
               <span className="text-xl">{themeDef.target.emoji}</span>
             </div>
-            <p className="text-xs text-forest-500">
-              {es ? `Desorden: ${config.visualClutter}` : `Visual clutter: ${config.visualClutter}`}
-              {feedback ? ` · ${feedback}` : ''}
-            </p>
+            <SpeechBubble text={speech} />
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button onClick={() => speakPrompt(speech, config.language, true)} className="btn-secondary !py-1.5 !px-3 text-xs rounded-full" title="Hear Pip">
+            <Volume2 className="w-3.5 h-3.5" />
+          </button>
           <span className="badge bg-mint-200 text-forest-900 text-xs py-1 px-3">
             <Check className="w-3.5 h-3.5" /> {found.length}/{targetCount}
           </span>

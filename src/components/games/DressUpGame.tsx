@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Sparkles, Sun, CloudRain, Snowflake, Volume2 } from 'lucide-react';
 import { OllieOtter } from '@/components/Mascots';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
-import { playChime, speakPrompt } from '@/lib/sound';
+import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
 
 type WeatherId = 'sunny' | 'rainy' | 'snowy';
@@ -81,7 +81,9 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
       roundStart.current = Date.now();
       const nextWorn = { ...worn, [item.slot]: item.id };
       setWorn(nextWorn);
-      const msg = es ? `¡Me encanta! ¡${item.labelEs} puesto!` : `Yay! ${item.label} fits great!`;
+      const msg = es
+        ? pickLine([`¡Me encanta! ¡${item.labelEs} puesto!`, `¡Súper! ${item.labelEs} se ve genial.`])
+        : pickLine([`Yay! ${item.label} fits great!`, `Ooh, cozy! Nice ${item.label}!`, `Awesome pick! ${item.label} is on!`]);
       setSpeech(msg);
       speakPrompt(msg, config.language, config.soundEnabled);
 
