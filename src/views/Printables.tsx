@@ -22,7 +22,6 @@ import {
 } from '@/lib/worksheetGenerator';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
-import { StorybookCharacter } from '@/components/StorybookArt';
 
 const DISCIPLINES: (DisciplineKey | 'All')[] = ['All', 'OT', 'SLP', 'PT', 'ABA'];
 
@@ -187,20 +186,24 @@ export default function Printables() {
 
   return (
     <div className="space-y-4 pb-24">
-      {/* Clean Editorial Header */}
-      <section className="rounded-2xl bg-white border border-cream-300 p-5 sm:p-6 flex items-center justify-between gap-4">
+      {/* Woodland Library Header with Finn the Fox (matching ref-worksheet-library.png) */}
+      <section className="card !bg-gradient-to-br from-[#F4EFE2] via-[#FFFDF8] to-[#DDF1DB]/70 !border-white/95 p-5 sm:p-6 flex items-center justify-between gap-4 overflow-hidden">
         <div className="flex items-center gap-4 min-w-0">
-          <div className="hidden sm:block shrink-0">
-            <StorybookCharacter id="finn" size={68} mood="happy" />
+          <div className="hidden sm:block shrink-0 w-24 h-24 rounded-2xl overflow-hidden border-2 border-white shadow-card bg-cream-50">
+            <img
+              src="/doodleraft/art/library-finn-fox.jpg"
+              alt="Finn the Fox in the DoodleRaft Woodland Library"
+              className="w-full h-full object-cover"
+            />
           </div>
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-sage px-2.5 py-0.5 text-xs font-semibold text-forest-700 mb-1.5">
+            <div className="inline-flex items-center gap-2 rounded-full bg-forest-700 text-ivory px-3 py-1 text-xs font-extrabold mb-1.5 shadow-sm">
               {templates.length} original templates · {totalVariations} variations
             </div>
-            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-forest-700 leading-tight">
+            <h1 className="font-display font-bold text-2xl sm:text-3xl text-forest-800 leading-tight">
               Activity &amp; Worksheet Library
             </h1>
-            <p className="text-xs sm:text-sm text-forest-400 mt-0.5">
+            <p className="text-xs sm:text-sm font-semibold text-forest-600 mt-0.5">
               Goal-first printable and hybrid resources with EN/ES support, adaptations, and answer keys.
             </p>
           </div>

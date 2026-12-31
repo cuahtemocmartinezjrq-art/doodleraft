@@ -24,11 +24,16 @@ export default function SettingsView() {
 
   return (
     <div className="space-y-6 max-w-3xl pb-10">
-      <div>
-        <h1 className="font-display font-bold text-3xl text-forest-800">Settings &amp; Accessibility</h1>
-        <p className="text-sm font-semibold text-forest-600 mt-1">
-          Configure language, default difficulty, sensory accommodations, and older-child theme.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display font-bold text-3xl text-forest-800">Settings &amp; Accessibility</h1>
+          <p className="text-sm font-semibold text-forest-600 mt-1">
+            Configure language, default difficulty, sensory accommodations, and older-child theme.
+          </p>
+        </div>
+        <span className="inline-flex items-center rounded-full bg-sage px-3 py-1.5 text-xs font-extrabold text-forest-800 border border-white shadow-sm">
+          Version: v4.0 · Storybook River
+        </span>
       </div>
 
       <section className="card p-5 sm:p-6 space-y-5">
