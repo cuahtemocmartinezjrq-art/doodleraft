@@ -256,11 +256,12 @@ export default function Studio({ goView }: Props) {
               </div>
 
               {/* Integrated Ollie & Daisy watercolor illustration */}
-              <div className="hidden sm:block shrink-0 w-36 h-24 rounded-2xl overflow-hidden border-2 border-white shadow-card bg-cream-50">
+              <div className="hidden sm:flex shrink-0 w-36 h-24 rounded-2xl overflow-hidden border-2 border-white shadow-card bg-cream-50 items-center justify-center">
                 <img
                   src="/doodleraft/art/studio-ollie-dino.jpg"
                   alt="Ollie the Otter and Daisy the Dinosaur"
                   className="w-full h-full object-cover object-center"
+                  onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                 />
               </div>
             </div>
@@ -317,9 +318,9 @@ export default function Studio({ goView }: Props) {
 
           {/* Illustrated River-Journey Session Timeline */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display font-bold text-xl text-forest-800">Session Journey</h2>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   onClick={quickNewSession}
                   className="btn-ghost !py-2 !px-3 min-h-[44px] text-xs font-bold"

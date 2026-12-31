@@ -194,6 +194,7 @@ export default function Printables() {
               src="/doodleraft/art/library-finn-fox.jpg"
               alt="Finn the Fox in the DoodleRaft Woodland Library"
               className="w-full h-full object-cover"
+              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
             />
           </div>
           <div className="min-w-0">

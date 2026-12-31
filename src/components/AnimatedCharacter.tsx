@@ -20,7 +20,14 @@ export function CharacterPortrait({ id, sizePx = 56, mood = 'happy', className =
   const [failed, setFailed] = useState(false);
 
   if (failed) {
-    return <StorybookCharacter id={id} size={sizePx} mood={mood} className={className} />;
+    return (
+      <div
+        style={{ width: sizePx, height: sizePx }}
+        className={`rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center ${className}`}
+      >
+        <StorybookCharacter id={id} size={sizePx} mood={mood} />
+      </div>
+    );
   }
 
   return (
