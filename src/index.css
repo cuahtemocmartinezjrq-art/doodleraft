@@ -115,6 +115,11 @@
   background: #D8D1C0;
   border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #91C9B5;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+

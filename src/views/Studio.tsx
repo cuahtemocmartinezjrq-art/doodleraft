@@ -88,70 +88,70 @@ export default function Studio({ goView }: Props) {
             </div>
           </div>
 
-          {/* Interactive Ollie Mascot */}
+          {/* Interactive Ollie Mascot (visible on mobile & desktop) */}
           <button
             onClick={() => setOllieCheering((v) => !v)}
-            className="hidden md:flex flex-col items-center group focus:outline-none"
+            className="flex flex-col items-center mx-auto md:mx-0 group focus:outline-none"
             title="Say hi to Ollie!"
           >
-            <div className="relative bg-white/10 backdrop-blur rounded-full p-4 border border-white/15 group-hover:scale-105 transition">
-              <OllieOtter size={132} mood={ollieCheering ? 'cheering' : 'waving'} />
+            <div className="relative bg-white/10 backdrop-blur rounded-full p-3 sm:p-4 border border-white/15 group-hover:scale-105 transition">
+              <OllieOtter size={112} mood={ollieCheering ? 'cheering' : 'waving'} />
               <span className="absolute -top-2 -right-2 bg-honey-300 text-forest-900 text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow-soft">
                 {ollieCheering ? 'Yay! 🐚' : 'Tap me!'}
               </span>
             </div>
-            <span className="text-[11px] font-bold text-mint-200 mt-2">Ollie · River Guide</span>
+            <span className="text-[11px] font-bold text-mint-200 mt-1.5">Ollie · River Guide</span>
           </button>
         </div>
       </section>
 
-      {/* Cute River Companions Interactive Strip */}
+      {/* Cute River Companions Interactive Strip — zero text truncation on mobile */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <button
           onClick={() => goView('copilot')}
-          className="card-lift p-4 flex items-center gap-3 text-left bg-gradient-to-br from-mint-50 to-white"
+          className="card-lift p-4 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2.5 sm:gap-3 bg-gradient-to-br from-mint-50 to-white"
         >
-          <OllieOtter size={60} mood="happy" className="shrink-0" />
-          <div className="min-w-0">
+          <OllieOtter size={64} mood="happy" className="shrink-0" />
+          <div>
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-mint-600">Ollie’s Tip</div>
-            <div className="font-display font-extrabold text-sm text-forest-800 truncate">Plan with AI</div>
-            <div className="text-[11px] text-forest-500 line-clamp-1">Build a custom session!</div>
+            <div className="font-display font-extrabold text-sm text-forest-800">Plan with AI</div>
+            <div className="text-xs text-forest-500">Build a custom session</div>
           </div>
         </button>
 
         <button
           onClick={() => quickPlay('little-river-market')}
-          className="card-lift p-4 flex items-center gap-3 text-left bg-gradient-to-br from-honey-50 to-white"
+          className="card-lift p-4 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2.5 sm:gap-3 bg-gradient-to-br from-honey-50 to-white"
         >
-          <WillowDuck size={60} className="shrink-0" />
-          <div className="min-w-0">
+          <WillowDuck size={64} className="shrink-0" />
+          <div>
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-honey-600">Willow’s Shop</div>
-            <div className="font-display font-extrabold text-sm text-forest-800 truncate">River Market</div>
-            <div className="text-[11px] text-forest-500 line-clamp-1">Budget & checkout play</div>
+            <div className="font-display font-extrabold text-sm text-forest-800">River Market</div>
+            <div className="text-xs text-forest-500">Budget & checkout play</div>
           </div>
         </button>
 
         <button
           onClick={() => quickPlay('morning-routine')}
-          className="card-lift p-4 flex items-center gap-3 text-left bg-gradient-to-br from-cream-50 to-white"
+          className="card-lift p-4 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2.5 sm:gap-3 bg-gradient-to-br from-cream-50 to-white"
         >
-          <TobyTurtle size={60} className="shrink-0" />
-          <div className="min-w-0">
+          <TobyTurtle size={64} className="shrink-0" />
+          <div>
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-forest-500">Toby’s Steps</div>
-            <div className="font-display font-extrabold text-sm text-forest-800 truncate">Morning Routine</div>
-            <div className="text-[11px] text-forest-500 line-clamp-1">Calm daily sequencing</div>
+            <div className="font-display font-extrabold text-sm text-forest-800">Morning Routine</div>
+            <div className="text-xs text-forest-500">Calm daily sequencing</div>
           </div>
         </button>
 
         <button
           onClick={() => quickPlay('river-rescue')}
-          className="card-lift p-4 flex items-center gap-3 text-left bg-gradient-to-br from-sky-100/70 to-white"
+          className="card-lift p-4 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2.5 sm:gap-3 bg-gradient-to-br from-sky-100/70 to-white"
         >
-          <PipFrog size={60} className="shrink-0" />
-          <div className="min-w-0">
+          <PipFrog size={64} className="shrink-0" />
+          <div>
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">Pip’s Pond</div>
-            <div className="font-display font-extrabold text-sm text-forest-800 truncate">River Rescue</div>
-            <div className="text-[11px] text-forest-500 line-clamp-1">Spot hidden treasures!</div>
+            <div className="font-display font-extrabold text-sm text-forest-800">River Rescue</div>
+            <div className="text-xs text-forest-500">Spot hidden treasures</div>
           </div>
         </button>
       </section>
