@@ -75,12 +75,24 @@ export interface LaunchGameTarget {
   adventureIndex?: number;
 }
 
+export interface SavedWorksheetConfig {
+  id: string;
+  templateId: string;
+  title: string;
+  level: 'beginner' | 'standard' | 'challenge';
+  language: 'en' | 'es';
+  variant: string;
+  savedAt: string;
+}
+
 interface PersistedState {
   patients: DemoPatient[];
   activePatientId: string;
   activePlan: SessionPlan;
   templates: SessionTemplate[];
   favoriteIds: string[];
+  recentActivityIds: string[];
+  savedWorksheets: SavedWorksheetConfig[];
   recordedSessions: RecordedTrialSession[];
   stickersEarned: string[];
   recentPlans: SessionPlan[];
@@ -221,6 +233,8 @@ function createInitialState(): PersistedState {
       },
     ],
     favoriteIds: ['dress-up', 'little-river-market', 'rainbow-cove'],
+    recentActivityIds: ['dress-up', 'little-river-market', 'morning-routine'],
+    savedWorksheets: [],
     recordedSessions: seedRecordedSessions(),
     stickersEarned: ['River Explorer', 'Kind Helper'],
     recentPlans: [initialPlan],
@@ -265,6 +279,11 @@ interface StudioContextValue {
 
   favoriteIds: string[];
   toggleFavorite: (id: string) => void;
+
+  recentActivityIds: string[];
+  recordRecentActivity: (id: string) => void;
+  savedWorksheets: SavedWorksheetConfig[];
+  saveWorksheetConfig: (cfg: Omit<SavedWorksheetConfig, 'id' | 'savedAt'>) => void;
 
   recentPlans: SessionPlan[];
   recordedSessions: RecordedTrialSession[];
@@ -533,6 +552,25 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const recordRecentActivity = (id: string) => {
+    setState((s) => ({
+      ...s,
+      recentActivityIds: [id, ...(s.recentActivityIds ?? []).filter((x) => x !== id)].slice(0, 10),
+    }));
+  };
+
+  const saveWorksheetConfig = (cfg: Omit<SavedWorksheetConfig, 'id' | 'savedAt'>) => {
+    const entry: SavedWorksheetConfig = {
+      ...cfg,
+      id: `sw-${Date.now().toString(36)}`,
+      savedAt: new Date().toISOString(),
+    };
+    setState((s) => ({
+      ...s,
+      savedWorksheets: [entry, ...(s.savedWorksheets ?? [])].slice(0, 30),
+    }));
+  };
+
   const resetDemoData = () => {
     const fresh = createInitialState();
     setState(fresh);
@@ -562,6 +600,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         deleteTemplate,
         favoriteIds: state.favoriteIds,
         toggleFavorite,
+        recentActivityIds: state.recentActivityIds ?? [],
+        recordRecentActivity,
+        savedWorksheets: state.savedWorksheets ?? [],
+        saveWorksheetConfig,
         recentPlans: state.recentPlans,
         recordedSessions: state.recordedSessions,
         logTrialSession,
@@ -571,7 +613,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         mode,
         setMode,
         launchingGame,
-        launchGame: (target) => setLaunchingGame(target),
+        launchGame: (target) => {
+          recordRecentActivity(target.config.gameId);
+          setLaunchingGame(target);
+        },
         closeGame: () => setLaunchingGame(null),
         resetDemoData,
       }}

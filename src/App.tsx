@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
   LayoutGrid, BookOpen, Gamepad2, BarChart3,
-  Play, Settings as SettingsIcon, X, Sparkles, CalendarCheck, Users,
+  Play, Settings as SettingsIcon, Sparkles, Compass,
 } from 'lucide-react';
-import { SettingsProvider, useSettings, DIFFICULTY_TUNING, type Language, type Difficulty } from '@/lib/settings';
+import { SettingsProvider, useSettings } from '@/lib/settings';
 import { StudioProvider, useStudio } from '@/lib/store';
 import { BrandMark } from '@/components/Mascots';
 import GameHost from '@/components/GameHost';
@@ -15,146 +15,174 @@ import Printables from '@/views/Printables';
 import Planner from '@/views/Planner';
 import Progress from '@/views/Progress';
 import SocialGroups from '@/views/SocialGroups';
+import SettingsView from '@/views/SettingsView';
+import Landing from '@/views/Landing';
+import { createDefaultGameConfig } from '@/lib/goalToPlay';
+import { GAME_CATALOG } from '@/lib/gameCatalog';
 
-const PRIMARY_NAV: { id: StudioView; label: string; icon: typeof LayoutGrid }[] = [
-  { id: 'studio', label: 'Studio', icon: LayoutGrid },
-  { id: 'printables', label: 'Library', icon: BookOpen },
-  { id: 'games', label: 'Play', icon: Gamepad2 },
-  { id: 'progress', label: 'Progress', icon: BarChart3 },
+const PRIMARY_NAV: { id: StudioView; label: string; shortLabel: string; icon: typeof LayoutGrid }[] = [
+  { id: 'studio', label: 'Today', shortLabel: 'Today', icon: LayoutGrid },
+  { id: 'copilot', label: 'Session Builder', shortLabel: 'Builder', icon: Sparkles },
+  { id: 'printables', label: 'Activity Library', shortLabel: 'Library', icon: BookOpen },
+  { id: 'games', label: 'Games', shortLabel: 'Games', icon: Gamepad2 },
+  { id: 'progress', label: 'Progress', shortLabel: 'Progress', icon: BarChart3 },
 ];
 
 function Shell() {
-  const { settings, setLanguage, setDifficulty, setA11y, t } = useSettings();
-  const { mode, setMode, launchingGame, activePatient } = useStudio();
+  const { settings } = useSettings();
+  const { mode, setMode, launchingGame, launchGame, activePatient, activePlan } = useStudio();
   const [view, setView] = useState<StudioView>('studio');
-  const [showSettings, setShowSettings] = useState(false);
+  const [showLanding, setShowLanding] = useState(false);
 
-  if (launchingGame) return <GameHost />;
-  if (mode === 'child') return <ChildMode />;
+  const rootClass = [
+    'min-h-screen',
+    settings.a11y.reduceMotion ? 'reduce-motion' : '',
+    settings.a11y.lowStimulation ? 'low-stim' : '',
+    settings.a11y.highContrast ? 'high-contrast' : '',
+    settings.a11y.ageNeutralTheme ? 'older-child' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
-  const activeBottom = (id: StudioView) =>
-    view === id || ((view === 'copilot' || view === 'planner') && id === 'studio');
+  if (launchingGame) {
+    return (
+      <div className={rootClass}>
+        <GameHost />
+      </div>
+    );
+  }
+
+  if (showLanding) {
+    return (
+      <div className={rootClass}>
+        <Landing
+          onEnterStudio={() => {
+            setShowLanding(false);
+            setView('studio');
+          }}
+          onStartDemo={() => {
+            setShowLanding(false);
+            const firstGame = activePlan.items.find((i) => i.gameConfig)?.gameConfig
+              ?? createDefaultGameConfig(GAME_CATALOG[0], { theme: activePatient.preferredTheme });
+            launchGame({ config: firstGame, returnTo: 'therapist' });
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (mode === 'child') {
+    return (
+      <div className={rootClass}>
+        <ChildMode />
+      </div>
+    );
+  }
 
   return (
-    <div
-      className={`min-h-screen flex bg-ivory ${
-        settings.a11y.highContrast ? 'contrast-more' : ''
-      } ${settings.a11y.reduceMotion ? 'reduce-motion' : ''} ${
-        settings.a11y.lowStimulation ? 'low-stim' : ''
-      }`}
-    >
-      {/* Elegant Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 border-r border-cream-300 bg-white/85 backdrop-blur sticky top-0 h-screen p-5 justify-between">
-        <div className="space-y-6">
-          <button onClick={() => setView('studio')} className="flex items-center gap-2.5">
-            <BrandMark size={38} />
-            <div className="text-left leading-tight">
-              <div className="font-display font-bold text-xl text-forest-700">DoodleRaft</div>
-              <div className="text-[11px] font-bold text-forest-500">Therapist Studio</div>
-            </div>
+    <div className={`${rootClass} flex bg-ivory text-forest-800`}>
+      {/* Desktop Compact Left Rail */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 border-r border-cream-300/90 bg-white/90 px-4 py-5 justify-between sticky top-0 h-screen">
+        <div className="space-y-5">
+          <button
+            onClick={() => setShowLanding(true)}
+            className="flex items-center gap-2.5 px-2 w-full text-left rounded-xl min-h-[44px] hover:bg-cream-100 transition"
+            title="View public overview"
+          >
+            <BrandMark />
+            <span className="font-display font-bold text-xl text-forest-800">DoodleRaft</span>
           </button>
 
-          <nav className="space-y-1.5" aria-label="Primary navigation">
+          <nav className="space-y-1" aria-label="Primary workspace navigation">
             {PRIMARY_NAV.map(({ id, label, icon: Icon }) => {
-              const active = view === id;
+              const active = view === id || (id === 'copilot' && view === 'planner');
               return (
                 <button
                   key={id}
                   onClick={() => setView(id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-2xl text-sm font-bold transition ${
                     active
-                      ? 'bg-sage text-forest-700 shadow-soft'
-                      : 'text-forest-600 hover:bg-cream-200/60'
+                      ? 'bg-sage text-forest-800 shadow-soft'
+                      : 'text-forest-700 hover:bg-cream-200/60'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span>{label}</span>
                 </button>
               );
             })}
 
-            <div className="pt-3 mt-3 border-t border-cream-200 space-y-1.5">
-              <div className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-forest-400">
-                Session Tools
-              </div>
+            <button
+              onClick={() => setView('settings')}
+              aria-current={view === 'settings' ? 'page' : undefined}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-2xl text-sm font-bold transition ${
+                view === 'settings'
+                  ? 'bg-sage text-forest-800 shadow-soft'
+                  : 'text-forest-700 hover:bg-cream-200/60'
+              }`}
+            >
+              <SettingsIcon className="w-4 h-4 shrink-0" />
+              <span>Settings</span>
+            </button>
+
+            <div className="pt-2 mt-2 border-t border-cream-200">
               <button
-                onClick={() => setView('copilot')}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-bold transition ${
-                  view === 'copilot' ? 'bg-sage text-forest-700' : 'text-forest-600 hover:bg-cream-200/60'
-                }`}
+                onClick={() => setShowLanding(true)}
+                className="w-full flex items-center gap-3 px-3.5 py-2 min-h-[44px] rounded-2xl text-xs font-bold text-forest-600 hover:bg-cream-200/60 transition"
               >
-                <Sparkles className="w-4 h-4" />
-                <span>AI Session Planner</span>
-              </button>
-              <button
-                onClick={() => setView('planner')}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-bold transition ${
-                  view === 'planner' ? 'bg-sage text-forest-700' : 'text-forest-600 hover:bg-cream-200/60'
-                }`}
-              >
-                <CalendarCheck className="w-4 h-4" />
-                <span>Edit Timeline</span>
-              </button>
-              <button
-                onClick={() => setView('social')}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-bold transition ${
-                  view === 'social' ? 'bg-sage text-forest-700' : 'text-forest-600 hover:bg-cream-200/60'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span>Social & Groups</span>
+                <Compass className="w-4 h-4 shrink-0" />
+                <span>Public Overview &amp; Demo</span>
               </button>
             </div>
           </nav>
         </div>
 
-        <div className="space-y-3">
-          <div className="rounded-2xl bg-sage/70 p-3.5 text-xs">
-            <div className="font-bold text-forest-700">Active Demo Learner</div>
-            <div className="text-forest-600 font-semibold mt-0.5">
+        <div className="space-y-2.5">
+          <div className="rounded-2xl bg-sage/75 p-3 text-xs">
+            <div className="font-extrabold text-forest-800">Fictional Demo Learner</div>
+            <div className="text-forest-700 font-semibold mt-0.5">
               {activePatient.firstName} {activePatient.lastInitial}. · {activePatient.ageYears}y
             </div>
           </div>
           <button
             onClick={() => setMode('child')}
-            className="btn-honey w-full py-3 text-sm"
+            className="btn-honey w-full py-3 min-h-[44px] text-sm"
           >
-            <Play className="w-3.5 h-3.5 fill-forest-800" /> Child Mode
-          </button>
-          <button
-            onClick={() => setShowSettings(true)}
-            className="btn-secondary w-full py-2 text-xs"
-          >
-            <SettingsIcon className="w-3.5 h-3.5" /> Accessibility & Settings
+            <Play className="w-3.5 h-3.5 fill-forest-800" /> Adventure Mode
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
-        {/* Clean Mobile/Tablet Top Bar matching Reference */}
-        <header className="lg:hidden sticky top-0 z-30 bg-ivory/95 backdrop-blur border-b border-cream-300/70">
-          <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
-            <button onClick={() => setView('studio')} className="flex items-center gap-2 shrink-0">
-              <BrandMark size={34} />
-              <div className="h-5 w-px bg-cream-300" />
-              <span className="font-display font-bold text-lg text-forest-700">DoodleRaft</span>
+      <div className="flex-1 min-w-0 flex flex-col pb-24 lg:pb-6">
+        <header className="lg:hidden sticky top-0 z-30 bg-ivory/95 backdrop-blur border-b border-cream-300/80 px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+          <button
+            onClick={() => setShowLanding(true)}
+            className="flex items-center gap-2 min-h-[44px] px-1"
+            aria-label="DoodleRaft public overview"
+          >
+            <BrandMark />
+            <span className="font-display font-bold text-lg text-forest-800">DoodleRaft</span>
+          </button>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setMode('child')}
+              className="btn-honey !py-2 !px-3.5 min-h-[44px] text-xs"
+            >
+              <Play className="w-3.5 h-3.5 fill-forest-800" /> Adventure
             </button>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => setMode('child')}
-                className="btn-honey !py-1.5 !px-3.5 text-xs"
-              >
-                <Play className="w-3 h-3 fill-forest-800" /> Child Mode
-              </button>
-              <button
-                onClick={() => setShowSettings(true)}
-                aria-label={t('settings.title')}
-                className="w-9 h-9 rounded-full grid place-items-center text-forest-700 hover:bg-cream-200 transition"
-              >
-                <SettingsIcon className="w-5 h-5" />
-              </button>
-            </div>
+            <button
+              onClick={() => setView('settings')}
+              aria-label="Settings and accessibility"
+              aria-current={view === 'settings' ? 'page' : undefined}
+              className={`min-h-[44px] min-w-[44px] grid place-items-center rounded-full border transition ${
+                view === 'settings' ? 'bg-sage border-forest-600 text-forest-800' : 'bg-white border-cream-300 text-forest-700'
+              }`}
+            >
+              <SettingsIcon className="w-4 h-4" />
+            </button>
           </div>
         </header>
 
@@ -166,82 +194,34 @@ function Shell() {
           {view === 'planner' && <Planner goView={setView} />}
           {view === 'progress' && <Progress />}
           {view === 'social' && <SocialGroups />}
+          {view === 'settings' && <SettingsView />}
         </main>
       </div>
 
-      {/* Exact 4-tab Mobile Bottom Navigation matching Reference Images */}
+      {/* Accessible Mobile Bottom Navigation with Safe-Area Spacing */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-cream-300 px-3 py-1.5 grid grid-cols-4 gap-1"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-cream-300 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-float"
       >
-        {PRIMARY_NAV.map(({ id, label, icon: Icon }) => {
-          const active = activeBottom(id);
+        {PRIMARY_NAV.map(({ id, shortLabel, icon: Icon }) => {
+          const active = view === id || (id === 'copilot' && view === 'planner');
           return (
             <button
               key={id}
               onClick={() => setView(id)}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 transition ${
-                active ? 'bg-sage text-forest-700' : 'text-forest-500'
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center py-1.5 min-h-[48px] rounded-2xl text-[11px] font-extrabold transition ${
+                active
+                  ? 'bg-sage text-forest-800'
+                  : 'text-forest-700 hover:bg-cream-100'
               }`}
             >
-              <Icon className="w-5 h-5" />
-              <span className="text-[11px] font-bold">{label}</span>
+              <Icon className="w-4 h-4 mb-0.5" />
+              <span>{shortLabel}</span>
             </button>
           );
         })}
       </nav>
-
-      {showSettings && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-forest-900/40 backdrop-blur-sm" onClick={() => setShowSettings(false)}>
-          <div className="card w-full max-w-md p-6 shadow-float space-y-4 max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between">
-              <h2 className="font-display font-bold text-xl text-forest-700">{t('settings.title')}</h2>
-              <button onClick={() => setShowSettings(false)} className="text-forest-500 hover:text-forest-700 p-1" aria-label="Close settings">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label" htmlFor="set-lang">{t('settings.language')}</label>
-                <select id="set-lang" className="input !py-2 text-xs" value={settings.language} onChange={(e) => setLanguage(e.target.value as Language)}>
-                  <option value="en">English</option>
-                  <option value="es">Español</option>
-                </select>
-              </div>
-              <div>
-                <label className="label" htmlFor="set-diff">{t('settings.difficulty')}</label>
-                <select id="set-diff" className="input !py-2 text-xs" value={settings.difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
-                  {(Object.keys(DIFFICULTY_TUNING) as Difficulty[]).map((d) => (
-                    <option key={d} value={d}>{DIFFICULTY_TUNING[d].label}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <span className="label">{t('settings.a11y')}</span>
-              {([
-                ['lowStimulation', 'settings.lowStimulation'],
-                ['reduceMotion', 'settings.reduceMotion'],
-                ['soundEnabled', 'settings.soundEnabled'],
-                ['largerText', 'settings.largerText'],
-                ['highContrast', 'settings.highContrast'],
-                ['touchTargets', 'settings.touchTargets'],
-                ['untimedMode', 'settings.untimedMode'],
-                ['simplifiedInstructions', 'settings.simplifiedInstructions'],
-                ['ageNeutralTheme', 'settings.ageNeutralTheme'],
-              ] as const).map(([key, labelKey]) => (
-                <label key={key} className="flex items-center justify-between rounded-2xl bg-cream-50 border border-cream-200 px-3.5 py-2.5 cursor-pointer">
-                  <span className="text-xs font-bold text-forest-700">{t(labelKey)}</span>
-                  <input type="checkbox" checked={settings.a11y[key]} onChange={(e) => setA11y({ [key]: e.target.checked })} className="w-4 h-4 accent-forest-700" />
-                </label>
-              ))}
-            </div>
-            <p className="text-[11px] text-forest-400">
-              Fictional demo data only. No real patient information should be entered or transmitted.
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

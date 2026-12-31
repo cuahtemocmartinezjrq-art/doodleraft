@@ -1,0 +1,16 @@
+{
+  "name": "DoodleRaft Pediatric Therapy Studio",
+  "short_name": "DoodleRaft",
+  "start_url": "/doodleraft/",
+  "display": "standalone",
+  "background_color": "#FFF9EE",
+  "theme_color": "#073D32",
+  "description": "Goal-first pediatric therapy workspace for OT, SLP, ABA, and PT.",
+  "icons": [
+    {
+      "src": "/doodleraft/art/hero-ollie.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
