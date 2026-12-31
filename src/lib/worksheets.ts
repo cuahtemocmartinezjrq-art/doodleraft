@@ -1,0 +1,379 @@
+/* Printable worksheet generators. All content is procedural and original; sheets
+   render as SVG (612x792, letter aspect) and print via the browser. */
+
+export interface Worksheet {
+  id: string;
+  title: string;
+  emoji: string;
+  color: string;
+  areas: Partial<Record<DisciplineKey, string[]>>;
+  minutes: number;
+  description: string;
+  variants?: { value: string; label: string }[];
+  generate: (variant: string) => string;
+}
+
+export type DisciplineKey = 'OT' | 'SLP' | 'PT' | 'ABA';
+
+const INK = '#27424f';
+const FONT = 'font-family="Nunito, Arial, sans-serif"';
+
+const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+export function sheet(title: string, subtitle: string, color: string, body: string, withName = true): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 612 792" ${FONT}>
+<rect width="612" height="792" fill="#fff"/>
+<rect width="612" height="14" fill="${color}"/>
+<text x="36" y="56" font-size="27" font-weight="800" fill="${INK}">${esc(title)}</text>
+${subtitle ? `<text x="36" y="78" font-size="12.5" fill="#6b7f8c">${esc(subtitle)}</text>` : ''}
+${withName ? `<text x="36" y="104" font-size="13" fill="${INK}">Name</text><line x1="76" y1="105" x2="300" y2="105" stroke="${INK}"/><text x="330" y="104" font-size="13" fill="${INK}">Date</text><line x1="364" y1="105" x2="560" y2="105" stroke="${INK}"/>` : ''}
+${body}
+<text x="306" y="780" font-size="9" fill="#9aa9b3" text-anchor="middle">DoodleRaft printable — supplements hands-on therapy; does not replace clinical judgment.</text>
+</svg>`;
+}
+
+const T = (x: number, y: number, size: number, text: string, anchor = 'middle', fill = INK) =>
+  `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${fill}">${esc(text)}</text>`;
+
+function dottedPath(kind: string, x: number, y: number, w: number): string {
+  const s = w / 12;
+  let d = `M${x} ${y}`;
+  for (let i = 0; i < 12; i++) {
+    if (kind === 'straight') d += ` h${s}`;
+    else if (kind === 'zigzag') d += ` l${s} ${i % 2 ? -26 : 26}`;
+    else if (kind === 'wavy') d += ` q${s / 2} ${i % 2 ? 30 : -30} ${s} 0`;
+    else d += ` a${s / 2} ${s / 2} 0 0 1 ${s} 0`;
+  }
+  return d;
+}
+
+const rnd = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = <T,>(arr: T[]): T[] => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rnd(0, i);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+const traceLine = (kind: string) => {
+  let b = '';
+  for (let i = 0; i < 7; i++) {
+    const y = 170 + i * 88;
+    b += `<path d="${dottedPath(kind, 70, y, 460)}" fill="none" stroke="#6fb8d6" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round"/><circle cx="70" cy="${y}" r="9" fill="#35b886"/>${T(562, y + 10, 28, '🐟')}`;
+  }
+  return sheet('Trace the River', 'Start at the green dot and trace to the fish. Take your time.', '#3aa0ff', b);
+};
+
+const scissors = () => {
+  let b = '';
+  ['straight', 'zigzag', 'wavy', 'bumps'].forEach((k, i) => {
+    const y = 160 + i * 78;
+    b += `<path d="${dottedPath(k, 76, y, 460)}" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/>${T(38, y + 8, 24, '✂️')}`;
+  });
+  b += `<circle cx="110" cy="590" r="70" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/><rect x="236" y="520" width="140" height="140" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/><polygon points="502,520 572,660 432,660" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/>`;
+  return sheet('Snip and Cut', 'Cut along the dashed lines. Use a helper hand to turn the paper.', '#ff8a3d', b);
+};
+
+function shape(n: number, x: number, y: number, s: number): string {
+  const c = x + s / 2, d = s * 0.36;
+  const A = `fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;
+  return [
+    `<circle cx="${c}" cy="${y + s / 2}" r="${d}" ${A}/>`,
+    `<path d="M${c} ${y + s / 2 - d}V${y + s / 2 + d}M${c - d} ${y + s / 2}H${c + d}" ${A}/>`,
+    `<rect x="${c - d}" y="${y + s / 2 - d}" width="${2 * d}" height="${2 * d}" ${A}/>`,
+    `<path d="M${c - d} ${y + s / 2 - d}L${c + d} ${y + s / 2 + d}M${c + d} ${y + s / 2 - d}L${c - d} ${y + s / 2 + d}" ${A}/>`,
+    `<polygon points="${c},${y + s / 2 - d} ${c + d},${y + s / 2 + d} ${c - d},${y + s / 2 + d}" ${A}/>`,
+    `<polygon points="${c},${y + s / 2 - d} ${c + d},${y + s / 2} ${c},${y + s / 2 + d} ${c - d},${y + s / 2}" ${A}/>`,
+  ][n];
+}
+
+const copyShapes = () => {
+  let b = '';
+  for (let i = 0; i < 6; i++) {
+    const y = 130 + i * 107;
+    b += `<rect x="44" y="${y}" width="96" height="96" rx="14" fill="#fff4d6"/>${shape(i, 44, y, 96)}<path d="M150 ${y + 48}h14m-6 -6l6 6l-6 6" stroke="#9aa9b3" fill="none" stroke-width="3"/>`;
+    [0, 1, 2].forEach((j) => {
+      b += `<rect x="${176 + j * 130}" y="${y}" width="112" height="96" rx="14" fill="none" stroke="#c9d6dd" stroke-width="2" stroke-dasharray="6 6"/>`;
+    });
+  }
+  return sheet('Copy the Shapes', 'Look at the shape in the yellow box. Draw it in each empty box.', '#ffd23f', b);
+};
+
+const maze = () => {
+  const C = 12, R = 14, S = 40, ox = 66, oy = 140;
+  const vis: number[][] = Array.from({ length: R }, () => Array(C).fill(0));
+  const w = Array.from({ length: R }, () => Array.from({ length: C }, () => ({ t: 1, l: 1, b: 1, r: 1 })));
+  const st: [number, number][] = [[0, 0]];
+  vis[0][0] = 1;
+  while (st.length) {
+    const [r, c] = st[st.length - 1];
+    const n: [number, number, 't' | 'b' | 'l' | 'r', 't' | 'b' | 'l' | 'r'][] = [
+      [r - 1, c, 't', 'b'], [r + 1, c, 'b', 't'], [r, c - 1, 'l', 'r'], [r, c + 1, 'r', 'l'],
+    ].filter(([a, b2]) => typeof a === 'number' && typeof b2 === 'number' && a >= 0 && a < R && b2 >= 0 && b2 < C && !vis[a][b2]) as Array<[number, number, 't' | 'b' | 'l' | 'r', 't' | 'b' | 'l' | 'r']>;
+    if (!n.length) { st.pop(); continue; }
+    const [a, b2, d1, d2] = n[rnd(0, n.length - 1)];
+    w[r][c][d1] = 0;
+    w[a][b2][d2] = 0;
+    vis[a][b2] = 1;
+    st.push([a, b2]);
+  }
+  let p = '';
+  for (let r = 0; r < R; r++)
+    for (let c = 0; c < C; c++) {
+      const x = ox + c * S, y = oy + r * S, q = w[r][c];
+      if (q.t && !(r === 0 && c === 0)) p += `M${x} ${y}h${S}`;
+      if (q.l) p += `M${x} ${y}v${S}`;
+      if (r === R - 1 && q.b && c !== C - 1) p += `M${x} ${y + S}h${S}`;
+      if (c === C - 1 && q.r) p += `M${x + S} ${y}v${S}`;
+    }
+  return sheet('River Maze', 'Help the otter swim to the fish.', '#35b886', `<path d="${p}" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" fill="none"/>${T(ox + 20, oy - 8, 26, '🦦')}${T(ox + C * S - 20, oy + R * S + 30, 26, '🐟')}`, false);
+};
+
+const starHunt = () => {
+  const all = ['⭐', '🌙', '☀️', '❤️', '🔷'], tg = all[rnd(0, 4)], oth = all.filter((x) => x !== tg);
+  let b = '';
+  for (let r = 0; r < 9; r++)
+    for (let c = 0; c < 8; c++) {
+      const isT = Math.random() < 0.18;
+      b += T(90 + c * 60, 176 + r * 60, 34, isT ? tg : oth[rnd(0, 3)]);
+    }
+  b += T(36, 134, 17, `Circle every ${tg}  How many did you find?  _____`, 'start');
+  return sheet('Star Hunt', 'Scan left to right, top to bottom. Use a finger or marker to keep your place.', '#7a5cff', b);
+};
+
+const lazyEight = () => {
+  const d = 'C 360 250 520 240 520 330 C 520 420 360 410 306 330 C 252 250 92 240 92 330 C 92 420 252 410 306 330';
+  const a = `fill="none" stroke="#ff8fab" stroke-width="6" stroke-dasharray="1 14" stroke-linecap="round"`;
+  return sheet('Lazy Eight Glide', 'Start in the middle, go up and to the right. Trace 3 times with 3 colors.', '#ff6f91', `<path d="M306 330 ${d}" ${a}/><circle cx="306" cy="330" r="10" fill="#35b886"/><g transform="translate(306 620) scale(.7) translate(-306 -330)"><path d="M306 330 ${d}" ${a}/><circle cx="306" cy="330" r="10" fill="#35b886"/></g>`);
+};
+
+const zones = () => {
+  const Z: [string, string, string][] = [
+    ['#cfe6ff', '😴', 'Slow and Low'], ['#d4f4dd', '😊', 'Calm and Ready'],
+    ['#fff1b8', '😬', 'Wiggly and Worried'], ['#ffd2d2', '😠', 'Big and Loud'],
+  ];
+  let b = '';
+  Z.forEach((z, i) => {
+    const x = 36 + (i % 2) * 280, y = 130 + Math.floor(i / 2) * 300;
+    b += `<rect x="${x}" y="${y}" width="260" height="280" rx="26" fill="${z[0]}"/>${T(x + 130, y + 88, 72, z[1])}${T(x + 130, y + 130, 22, z[2])}${T(x + 20, y + 175, 14, 'What helps my body:', 'start')}<line x1="${x + 20}" y1="${y + 210}" x2="${x + 240}" y2="${y + 210}" stroke="${INK}"/><line x1="${x + 20}" y1="${y + 245}" x2="${x + 240}" y2="${y + 245}" stroke="${INK}"/>`;
+  });
+  return sheet('Feelings Check-In', 'Point to how your body feels. All feelings are okay.', '#35b886', b + T(306, 745, 15, 'Circle the box that matches how I feel right now.'));
+};
+
+const letterTrace = (L: string) => {
+  let b = '';
+  for (let r = 0; r < 8; r++) {
+    const t = 130 + r * 79, base = t + 52, ch = r < 4 ? L.toUpperCase() : L.toLowerCase();
+    b += `<line x1="36" y1="${t}" x2="576" y2="${t}" stroke="#9fc3d3"/><line x1="36" y1="${t + 26}" x2="576" y2="${t + 26}" stroke="#c7dbe4" stroke-dasharray="5 5"/><line x1="36" y1="${base}" x2="576" y2="${base}" stroke="#e08a8a"/>`;
+    for (let i = 0; i < 6; i++) {
+      const x = 70 + i * 88;
+      if (i === 0) b += `<text x="${x}" y="${base}" font-size="70" text-anchor="middle" fill="${INK}">${ch}</text>`;
+      else if (i < 4) b += `<text x="${x}" y="${base}" font-size="70" text-anchor="middle" fill="none" stroke="#7f98a6" stroke-width="1.6" stroke-dasharray="3 3">${ch}</text>`;
+    }
+  }
+  return sheet(`Letter Tracing: ${L.toUpperCase()} ${L.toLowerCase()}`, 'Trace the dotted letters, then write your own on the empty spaces.', '#ff8a3d', b);
+};
+
+const ROUTINES: Record<string, [string, string][]> = {
+  Morning: [['🛏️', 'Wake up'], ['🪥', 'Brush teeth'], ['👕', 'Get dressed'], ['🥣', 'Eat breakfast'], ['🎒', 'Pack bag'], ['👟', 'Shoes on']],
+  Bedtime: [['🛁', 'Take a bath'], ['🪥', 'Brush teeth'], ['👚', 'Put on pajamas'], ['📖', 'Read a book'], ['💡', 'Lights out'], ['😴', 'Sleep']],
+  Handwashing: [['💧', 'Wet hands'], ['🧼', 'Add soap'], ['🙌', 'Scrub 20 seconds'], ['🚿', 'Rinse'], ['🧻', 'Dry hands'], ['✅', 'All done']],
+};
+const routine = (k: string) => {
+  let b = '';
+  ROUTINES[k].forEach((s, i) => {
+    const y = 125 + i * 105;
+    b += `<rect x="36" y="${y}" width="540" height="90" rx="22" fill="${['#e3f2fd', '#fff4d6', '#ffe5ec', '#e0f6ee', '#ece6ff', '#ffe9d6'][i]}"/><circle cx="76" cy="${y + 45}" r="20" fill="${INK}"/>${T(76, y + 53, 22, String(i + 1), 'middle', '#fff')}${T(150, y + 60, 46, s[0])}${T(220, y + 55, 26, s[1], 'start')}<rect x="520" y="${y + 27}" width="36" height="36" rx="9" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`;
+  });
+  return sheet(`${k} Routine`, 'Do each step, then check the box.', '#2fb5a8', b);
+};
+
+const patterns = () => {
+  const C = ['#ff6f91', '#3aa0ff', '#ffd23f', '#35b886', '#7a5cff'], P = ['AB', 'AAB', 'ABB', 'ABC'];
+  let b = '';
+  for (let r = 0; r < 7; r++) {
+    const p = P[rnd(0, 3)], cs = shuffle(C), y = 170 + r * 85;
+    let s = '';
+    for (let i = 0; i < 9; i++) s += p[i % p.length];
+    for (let i = 0; i < 9; i++) {
+      const x = 76 + i * 58;
+      b += i < 6 ? `<circle cx="${x}" cy="${y}" r="23" fill="${cs['ABC'.indexOf(s[i])]}"/>` : `<circle cx="${x}" cy="${y}" r="23" fill="none" stroke="#9aa9b3" stroke-width="2.5" stroke-dasharray="5 5"/>`;
+    }
+  }
+  return sheet('Pattern Pals', 'Color the empty circles to continue each pattern.', '#3aa0ff', b);
+};
+
+const SOUNDS: Record<string, [string, string][]> = {
+  s: [['☀️', 'sun'], ['🧦', 'sock'], ['🧼', 'soap'], ['🦭', 'seal'], ['🥪', 'sandwich'], ['⭐', 'star'], ['🐍', 'snake'], ['🥄', 'spoon']],
+  r: [['🐰', 'rabbit'], ['🌈', 'rainbow'], ['💍', 'ring'], ['🚀', 'rocket'], ['🤖', 'robot'], ['🌹', 'rose'], ['🌧️', 'rain'], ['🪨', 'rock']],
+  l: [['🦁', 'lion'], ['🍃', 'leaf'], ['🍋', 'lemon'], ['🪜', 'ladder'], ['🍭', 'lollipop'], ['🔒', 'lock'], ['🦎', 'lizard'], ['🐞', 'ladybug']],
+  k: [['🔑', 'key'], ['🐱', 'cat'], ['🍰', 'cake'], ['🐮', 'cow'], ['🚗', 'car'], ['🪁', 'kite'], ['🌽', 'corn'], ['🐫', 'camel']],
+  g: [['🐐', 'goat'], ['🍇', 'grapes'], ['🎁', 'gift'], ['🦍', 'gorilla'], ['🎸', 'guitar'], ['👻', 'ghost'], ['🍬', 'gum'], ['🎮', 'game']],
+  f: [['🐟', 'fish'], ['🍴', 'fork'], ['🐸', 'frog'], ['🌸', 'flower'], ['🔥', 'fire'], ['🦶', 'foot'], ['🪶', 'feather'], ['🍟', 'fries']],
+  sh: [['👟', 'shoe'], ['🚢', 'ship'], ['🐑', 'sheep'], ['🐚', 'shell'], ['🦈', 'shark'], ['👕', 'shirt'], ['🚿', 'shower'], ['🛍️', 'shopping']],
+  ch: [['🪑', 'chair'], ['🧀', 'cheese'], ['🍒', 'cherry'], ['🐔', 'chicken'], ['⛓️', 'chain'], ['🍟', 'chips'], ['🐥', 'chick'], ['⛪', 'church']],
+  th: [['👍', 'thumb'], ['🌡️', 'thermometer'], ['🧵', 'thread'], ['3️⃣', 'three'], ['⛈️', 'thunder'], ['💭', 'think'], ['🤲', 'thanks'], ['🦃', 'Thanksgiving']],
+};
+const artic = (k: string) => {
+  let b = '';
+  SOUNDS[k].forEach((w, i) => {
+    const x = 36 + (i % 3) * 184, y = 125 + Math.floor(i / 3) * 215;
+    b += `<rect x="${x}" y="${y}" width="172" height="198" rx="20" fill="#f4f0ff"/>${T(x + 86, y + 80, 62, w[0])}${T(x + 86, y + 118, 23, w[1])}`;
+    for (let j = 0; j < 5; j++) b += `<circle cx="${x + 26 + j * 30}" cy="${y + 158}" r="11" fill="#fff" stroke="#7a5cff" stroke-width="2.5"/>`;
+  });
+  return sheet(`Sound Practice: /${k}/`, 'Initial-position word cards. Say each word, then fill one circle per try.', '#7a5cff', b.replace('</svg>', ''), true);
+};
+
+const sentenceBuilder = () => {
+  const G: [string, string[]][] = [
+    ['Who', ['🐶 The dog', '👧 The girl', '🐱 The cat', '🤖 The robot']],
+    ['Doing', ['🏃 runs', '🦘 jumps', '🍎 eats', '😴 sleeps']],
+    ['Where', ['🌳 in the park', '🛏️ on the bed', '🦁 at the zoo', '🏊 in the pool']],
+  ];
+  let b = '';
+  G.forEach((g, c) => {
+    const x = 36 + c * 188;
+    b += T(x + 84, 135, 19, g[0]);
+    g[1].forEach((t, i) => {
+      b += `<rect x="${x}" y="${150 + i * 62}" width="170" height="52" rx="12" fill="#fff4d6" stroke="${INK}" stroke-dasharray="7 5"/>${T(x + 85, 183 + i * 62, 16, t)}`;
+    });
+  });
+  b += T(36, 445, 17, 'Cut out the tiles. Build a sentence. Say it out loud.', 'start');
+  for (let i = 0; i < 3; i++) {
+    const y = 470 + i * 85;
+    [0, 1, 2].forEach((c) => {
+      b += `<rect x="${36 + c * 176}" y="${y}" width="160" height="60" rx="12" fill="none" stroke="#9aa9b3" stroke-width="2" stroke-dasharray="6 5"/>`;
+    });
+    b += T(560, y + 50, 40, '.', 'start');
+  }
+  return sheet('Build a Sentence', 'Pick a Who, a Doing word, and a Where.', '#7a5cff', b);
+};
+
+const DIRS: [string, string, number, string, number][] = [
+  ['Circle the BIG star.', '⭐', 54, '⭐', 24],
+  ['Put an X on the SMALL fish.', '🐟', 22, '🐟', 50],
+  ['Circle the one on the LEFT.', '🐱', 42, '🐶', 42],
+  ['Draw a box around the one on the RIGHT.', '🍎', 42, '🍌', 42],
+  ['Underline the BIG heart.', '❤️', 26, '❤️', 56],
+  ['Put a check on the SMALL car.', '🚗', 50, '🚗', 24],
+  ['Circle the one you can eat.', '🍪', 42, '🧸', 42],
+  ['Circle the BIG star, then X the SMALL star.', '⭐', 56, '⭐', 22],
+];
+const directions = () => {
+  let b = '';
+  DIRS.forEach((d, i) => {
+    const y = 150 + i * 76;
+    b += T(36, y + 10, 16.5, `${i + 1}. ${d[0]}`, 'start') + T(470, y + 14, d[2], d[1]) + T(550, y + 14, d[4], d[3]) + `<line x1="36" y1="${y + 34}" x2="576" y2="${y + 34}" stroke="#e3ebef"/>`;
+  });
+  return sheet('Listen and Do', 'A grown-up reads each direction. Do what it says.', '#3aa0ff', b);
+};
+
+function matchSheet(title: string, sub: string, color: string, L: string[], R: string[]): string {
+  const R2 = shuffle(R);
+  let b = '';
+  L.forEach((l, i) => {
+    const y = 160 + i * 98;
+    b += T(90, y + 16, 52, l) + `<circle cx="170" cy="${y}" r="9" fill="${INK}"/><circle cx="420" cy="${y}" r="9" fill="${INK}"/>` + (R2[i].length > 3 ? T(450, y + 8, 22, R2[i], 'start') : T(500, y + 16, 52, R2[i]));
+  });
+  return sheet(title, sub, color, b);
+}
+
+const matchFeelings = () => matchSheet('Match the Feeling', 'Draw a line from each face to its feeling word.', '#ff6f91', ['😀', '😢', '😠', '😮', '😴', '😨'], ['Happy', 'Sad', 'Mad', 'Surprised', 'Sleepy', 'Scared']);
+const matchIdentical = () => matchSheet('Match It Up', 'Draw a line to the one that is the same.', '#35b886', shuffle(['🐶', '🍎', '⭐', '🚗', '🌸', '🐟', '🎈', '🧸']).slice(0, 6), shuffle(['🐶', '🍎', '⭐', '🚗', '🌸', '🐟', '🎈', '🧸']).slice(0, 6));
+
+const tokenBoard = (n: string) => {
+  const count = Number(n) || 5;
+  let b = `<rect x="36" y="130" width="540" height="140" rx="26" fill="#fff4d6" stroke="${INK}" stroke-width="2.5" stroke-dasharray="8 6"/>${T(306, 170, 22, 'I am working for...')}${T(306, 240, 16, '(draw or place a picture of the reward here)', 'middle', '#9aa9b3')}`;
+  const rows = Math.ceil(count / 5);
+  for (let r = 0; r < rows; r++)
+    for (let i = 0; i < 5; i++) {
+      if (r * 5 + i >= count) break;
+      b += `<circle cx="${90 + i * 108}" cy="${360 + r * 118}" r="46" fill="#fff" stroke="#ffb703" stroke-width="5" stroke-dasharray="3 9" stroke-linecap="round"/>`;
+    }
+  b += T(306, 610, 16, 'Cut out the stars. Stick one in a circle for each completed step.');
+  for (let i = 0; i < 5; i++) b += `<rect x="${42 + i * 108}" y="630" width="96" height="96" rx="14" fill="none" stroke="${INK}" stroke-dasharray="6 5"/>${T(90 + i * 108, 697, 56, '⭐')}`;
+  return sheet(`Token Board (${count})`, 'Reinforcement is chosen with the child and caregiver.', '#ffd23f', b);
+};
+
+const firstThen = () => sheet('First / Then Board', 'Show the task first, then the choice.', '#ff8a3d', `<rect x="36" y="140" width="240" height="440" rx="28" fill="#e3f2fd"/>${T(156, 205, 44, 'FIRST')}<rect x="76" y="260" width="160" height="160" rx="18" fill="#fff" stroke="#9aa9b3" stroke-dasharray="7 6"/><path d="M286 360h40m-12 -14l14 14l-14 14" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="336" y="140" width="240" height="440" rx="28" fill="#fff4d6"/>${T(456, 205, 44, 'THEN')}<rect x="376" y="260" width="160" height="160" rx="18" fill="#fff" stroke="#9aa9b3" stroke-dasharray="7 6"/>${T(306, 640, 16, 'Draw or stick a picture in each box.')}`);
+
+const REQUESTS: [string, string][] = [['🍪', 'cookie'], ['💦', 'water'], ['🫧', 'bubbles'], ['🧸', 'toy'], ['🎵', 'music'], ['🙋', 'help']];
+const mandCards = () => {
+  let b = '';
+  REQUESTS.forEach((m, i) => {
+    const x = 36 + (i % 2) * 282, y = 125 + Math.floor(i / 2) * 200;
+    b += `<rect x="${x}" y="${y}" width="258" height="184" rx="22" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-dasharray="8 6"/>${T(x + 129, y + 36, 19, 'I want', 'middle', '#6b7f8c')}${T(x + 129, y + 110, 64, m[0])}${T(x + 129, y + 160, 26, m[1])}`;
+  });
+  return sheet('I Want Cards', 'Cut out cards. Use them for requesting with speech, signs, or pointing.', '#ff6f91', b);
+};
+
+const dataSheet = () => {
+  let b = `<text x="36" y="104" font-size="13" fill="${INK}">Client (initials)</text><line x1="130" y1="105" x2="300" y2="105" stroke="${INK}"/><text x="320" y="104" font-size="13" fill="${INK}">Date</text><line x1="352" y1="105" x2="456" y2="105" stroke="${INK}"/><text x="470" y="104" font-size="13" fill="${INK}">By</text><line x1="488" y1="105" x2="576" y2="105" stroke="${INK}"/>`;
+  b += `<rect x="36" y="125" width="540" height="34" fill="#e3f2fd"/>${T(46, 148, 13, 'Target / goal', 'start')}`;
+  for (let i = 0; i < 10; i++) b += T(260 + i * 27 + 13, 148, 12, String(i + 1));
+  b += T(550, 148, 12, '%');
+  for (let r = 0; r < 9; r++) {
+    const y = 159 + r * 52;
+    b += `<line x1="36" y1="${y + 52}" x2="576" y2="${y + 52}" stroke="#c7dbe4"/>`;
+    for (let i = 0; i < 10; i++) b += `<rect x="${262 + i * 27}" y="${y + 12}" width="24" height="28" rx="4" fill="none" stroke="#9aa9b3"/>`;
+  }
+  b += T(36, 655, 12.5, 'Codes: I = independent   M = model   VP = verbal prompt   GP = gesture prompt   PP = physical prompt   - = incorrect', 'start') + T(36, 680, 12.5, 'Therapist records every entry. Practice scores do not show real-world ability.', 'start');
+  return sheet('Trial Data Sheet', 'Clinician-completed tracking for any discipline.', '#2fb5a8', b, false);
+};
+
+const COLOR_BY: Record<string, { rows: string[]; colors: string[]; names: string[] }> = {
+  heart: {
+    rows: ['3113333113', '1211331111', '1211111111', '1111111111', '3111111113', '3311111133', '3331111333', '3333113333'],
+    colors: ['#ff5a6e', '#ffb3c1', '#9fd8f0'], names: ['Red', 'Pink', 'Blue'],
+  },
+  star: {
+    rows: ['333313333', '333111333', '333111333', '111111111', '311121113', '331111133', '331111133', '311131113', '311333113'],
+    colors: ['#ffd23f', '#ff9f1c', '#9fd8f0'], names: ['Yellow', 'Orange', 'Blue'],
+  },
+};
+const colorByNumber = (k: string) => {
+  const d = COLOR_BY[k] ?? COLOR_BY.heart;
+  const rows = d.rows, w = rows[0].length, cs = 46, ox = (612 - w * cs) / 2;
+  let b = '';
+  rows.forEach((r, y) =>
+    [...r].forEach((ch, x) => {
+      b += `<rect x="${ox + x * cs}" y="${140 + y * cs}" width="${cs}" height="${cs}" fill="#fff" stroke="#9aa9b3"/>` + T(ox + x * cs + cs / 2, 140 + y * cs + cs / 2 + 7, 20, ch);
+    })
+  );
+  const ky = 140 + rows.length * cs + 50;
+  d.names.forEach((n, i) => {
+    b += `<circle cx="${130 + i * 150}" cy="${ky}" r="22" fill="${d.colors[i]}" stroke="${INK}"/>` + T(130 + i * 150, ky + 7, 20, String(i + 1)) + T(130 + i * 150, ky + 48, 15, n);
+  });
+  return sheet('Color by Number', 'Color each square using the key.', '#ff6f91', b);
+};
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+export const WORKSHEETS: Worksheet[] = [
+  { id: 'trace', title: 'Trace the River', emoji: '🌊', color: '#3aa0ff', minutes: 8, description: 'Dotted lines to trace from start to finish.', areas: { OT: ['Pencil Control'], PT: ['Motor Planning'] }, variants: [{ value: 'straight', label: 'Straight' }, { value: 'zigzag', label: 'Zigzag' }, { value: 'wavy', label: 'Wavy' }, { value: 'bumps', label: 'Bumps' }], generate: traceLine },
+  { id: 'scis', title: 'Snip and Cut', emoji: '✂️', color: '#ff8a3d', minutes: 8, description: 'Lines and shapes for cutting practice.', areas: { OT: ['Scissor Skills', 'Fine Motor'] }, generate: scissors },
+  { id: 'copy', title: 'Copy the Shapes', emoji: '🔺', color: '#ffd23f', minutes: 8, description: 'Copy circle, cross, square, X, triangle, diamond.', areas: { OT: ['Visual Motor', 'Fine Motor'], ABA: ['Copying'] }, generate: copyShapes },
+  { id: 'maze', title: 'River Maze', emoji: '🧭', color: '#35b886', minutes: 6, description: 'New random maze every time.', areas: { OT: ['Visual Perception'], PT: ['Problem Solving'] }, generate: maze },
+  { id: 'scan', title: 'Star Hunt', emoji: '🔎', color: '#7a5cff', minutes: 6, description: 'Visual scanning with a new grid each time.', areas: { OT: ['Visual Perception', 'Visual Skills'] }, generate: starHunt },
+  { id: 'lazy', title: 'Lazy Eight Glide', emoji: '♾️', color: '#ff6f91', minutes: 5, description: 'Cross the midline with big smooth strokes.', areas: { OT: ['Bilateral Coordination'], PT: ['Coordination'] }, generate: lazyEight },
+  { id: 'letter', title: 'Letter Tracing', emoji: '🔤', color: '#ff8a3d', minutes: 8, description: 'Upper and lowercase tracing with guide lines.', areas: { OT: ['Handwriting'], SLP: ['Pre-writing'] }, variants: LETTERS.map((l) => ({ value: l, label: `Letter ${l}` })), generate: letterTrace },
+  { id: 'zones', title: 'Feelings Check-In', emoji: '🌈', color: '#35b886', minutes: 5, description: 'Four feeling colors with space for coping ideas.', areas: { OT: ['Regulation'], SLP: ['Social Communication'], ABA: ['Social and Emotional'] }, generate: zones },
+  { id: 'sched', title: 'Visual Routine', emoji: '📋', color: '#2fb5a8', minutes: 5, description: 'Step-by-step picture routine with check boxes.', areas: { OT: ['Self-Care'], ABA: ['Daily Living'] }, variants: Object.keys(ROUTINES).map((k) => ({ value: k, label: k })), generate: routine },
+  { id: 'pat', title: 'Pattern Pals', emoji: '🔵', color: '#3aa0ff', minutes: 6, description: 'AB, AAB, ABB and ABC patterns to continue.', areas: { OT: ['Visual Perception'], ABA: ['Matching and Patterns'] }, generate: patterns },
+  { id: 'artic', title: 'Sound Practice Cards', emoji: '🗣️', color: '#7a5cff', minutes: 8, description: 'Word cards with 5-try tally circles.', areas: { SLP: ['Articulation'] }, variants: Object.keys(SOUNDS).map((k) => ({ value: k, label: `/${k}/ words` })), generate: artic },
+  { id: 'sent', title: 'Build a Sentence', emoji: '🧱', color: '#7a5cff', minutes: 8, description: 'Cut-and-build Who / Doing / Where tiles.', areas: { SLP: ['Sentences and Syntax'] }, generate: sentenceBuilder },
+  { id: 'dirs', title: 'Listen and Do', emoji: '👂', color: '#3aa0ff', minutes: 6, description: 'Size, position and two-step directions.', areas: { SLP: ['Following Directions'], ABA: ['Receptive Language'] }, generate: directions },
+  { id: 'feel', title: 'Match the Feeling', emoji: '😀', color: '#ff6f91', minutes: 5, description: 'Match faces to feeling words.', areas: { SLP: ['Social Communication'], ABA: ['Social and Emotional'] }, generate: matchFeelings },
+  { id: 'mand', title: 'I Want Cards', emoji: '🙋', color: '#ff6f91', minutes: 5, description: 'Cut-out request cards.', areas: { SLP: ['Requesting'], ABA: ['Requesting (Mands)'] }, generate: mandCards },
+  { id: 'match', title: 'Match It Up', emoji: '🧩', color: '#35b886', minutes: 5, description: 'Identical matching with new pictures each time.', areas: { ABA: ['Matching and Patterns'] }, generate: matchIdentical },
+  { id: 'tok', title: 'Token Board', emoji: '⭐', color: '#ffb703', minutes: 3, description: 'Reward box plus cut-out star tokens.', areas: { ABA: ['Reinforcement'] }, variants: [{ value: '5', label: '5 tokens' }, { value: '10', label: '10 tokens' }], generate: tokenBoard },
+  { id: 'ft', title: 'First / Then Board', emoji: '➡️', color: '#ff8a3d', minutes: 3, description: 'Simple visual support for transitions.', areas: { ABA: ['Reinforcement'], OT: ['Transitions'] }, generate: firstThen },
+  { id: 'data', title: 'Trial Data Sheet', emoji: '📊', color: '#2fb5a8', minutes: 0, description: '10-trial grid with prompt codes.', areas: { OT: ['Data Collection'], SLP: ['Data Collection'], ABA: ['Data Collection'] }, generate: dataSheet },
+  { id: 'cbn', title: 'Color by Number', emoji: '🎨', color: '#ff6f91', minutes: 8, description: 'Match each number to a color key.', areas: { OT: ['Visual Motor', 'Fine Motor'], ABA: ['Matching and Patterns'] }, variants: [{ value: 'heart', label: 'Heart' }, { value: 'star', label: 'Star' }], generate: colorByNumber },
+];
+
+export function goalAreas(ws: Worksheet): string[] {
+  return [...new Set(Object.values(ws.areas).flat())];
+}
