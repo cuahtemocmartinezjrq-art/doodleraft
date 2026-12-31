@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShoppingBasket, Check, RotateCcw, Coins, Volume2, Sparkles } from 'lucide-react';
 import AnimatedCharacter, { type CharacterMood } from '@/components/AnimatedCharacter';
+import { WorldScene } from '@/components/StorybookArt';
 import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
@@ -150,23 +151,17 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
 
   const changeDue = Math.max(0, paidCents - basketTotal);
 
-  const base = import.meta.env.BASE_URL;
-
   return (
     <div className="rounded-[2rem] bg-gradient-to-b from-honey-100 via-cream-50 to-mint-50 border-4 border-white shadow-float overflow-hidden">
       <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
 
       {/* Illustrated market banner + scalloped awning */}
       <div className="relative h-28 sm:h-36 overflow-hidden">
-        <img
-          src={`${base}art/river-market.jpg`}
-          alt="Little River Market"
-          className="w-full h-full object-cover object-center"
-        />
+        <WorldScene theme="woodland" className="absolute inset-0" />
         <div className="absolute inset-0 bg-gradient-to-t from-honey-100/95 via-honey-100/35 to-transparent" />
         <div className="absolute top-0 inset-x-0 h-5 flex shadow-sm">
           {Array.from({ length: 14 }).map((_, i) => (
-            <div key={i} className={`flex-1 rounded-b-lg ${i % 2 === 0 ? 'bg-coral-400' : 'bg-ivory'}`} />
+            <div key={i} className={`flex-1 rounded-b-lg ${i % 2 === 0 ? 'bg-terracotta' : 'bg-ivory'}`} />
           ))}
         </div>
       </div>

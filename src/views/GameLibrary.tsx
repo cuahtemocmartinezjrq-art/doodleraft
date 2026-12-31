@@ -9,7 +9,8 @@ import { GAME_CATALOG, THEME_META, type MascotId, type ThemeId } from '@/lib/gam
 import { createDefaultGameConfig, type DifficultyLevel } from '@/lib/goalToPlay';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
-import { CHARACTERS, type CharacterId } from '@/lib/characters';
+import { type CharacterId } from '@/lib/characters';
+import { StorybookCharacter, WorldScene } from '@/components/StorybookArt';
 import type { Discipline } from '@/lib/types';
 
 function charForGame(id: string, fallback: MascotId): CharacterId {
@@ -22,14 +23,6 @@ function charForGame(id: string, fallback: MascotId): CharacterId {
   if (id === 'river-rescue' || id === 'trail-builder') return 'pip';
   return fallback;
 }
-
-const ACCENT_BG: Record<string, string> = {
-  mint: 'from-sage/60 to-white border-forest-200',
-  honey: 'from-honey-100/70 to-white border-honey-200',
-  coral: 'from-coral-50 to-white border-coral-200',
-  forest: 'from-sage/40 to-white border-forest-200',
-  sky: 'from-sky-100/70 to-white border-sky-200',
-};
 
 export default function GameLibrary() {
   const { launchGame, addActivityToPlan, favoriteIds, toggleFavorite, setMode, activePatient } = useStudio();
@@ -148,17 +141,20 @@ export default function GameLibrary() {
         {filtered.map((g) => {
           const fav = favoriteIds.includes(g.id);
           const added = addedId === g.id;
-          const char = CHARACTERS[charForGame(g.id, g.mascot)];
+          const charId = charForGame(g.id, g.mascot);
           return (
-            <div key={g.id} className={`rounded-3xl bg-gradient-to-br ${ACCENT_BG[g.accent]} border-2 overflow-hidden shadow-soft flex flex-col justify-between hover:shadow-card transition`}>
-              <div className="aspect-[16/10] w-full overflow-hidden relative bg-cream-50">
-                <img src={char.image} alt={g.title} loading="lazy" className="w-full h-full object-cover" />
+            <div key={g.id} className="rounded-2xl bg-white border border-cream-300 overflow-hidden shadow-soft flex flex-col justify-between hover:border-teal-500 transition">
+              <div className="aspect-[16/9] w-full overflow-hidden relative bg-cream-50 flex items-center justify-center">
+                <WorldScene theme={theme === 'garden' ? 'woodland' : theme} className="absolute inset-0" />
+                <div className="relative z-10">
+                  <StorybookCharacter id={charId} size={84} mood="happy" />
+                </div>
                 <button
                   onClick={() => toggleFavorite(g.id)}
                   aria-label="Toggle favorite"
-                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 hover:bg-white shadow-soft transition"
+                  className="absolute top-2.5 right-2.5 z-10 min-h-[44px] min-w-[44px] grid place-items-center rounded-full bg-white/90 hover:bg-white border border-cream-300 transition"
                 >
-                  <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-400'}`} />
+                  <Heart className={`w-4 h-4 ${fav ? 'fill-terracotta text-terracotta' : 'text-forest-400'}`} />
                 </button>
               </div>
               <div className="p-5 flex-1 flex flex-col justify-between gap-4">

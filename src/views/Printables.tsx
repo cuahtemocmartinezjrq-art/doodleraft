@@ -22,9 +22,9 @@ import {
 } from '@/lib/worksheetGenerator';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
+import { StorybookCharacter } from '@/components/StorybookArt';
 
 const DISCIPLINES: (DisciplineKey | 'All')[] = ['All', 'OT', 'SLP', 'PT', 'ABA'];
-const base = import.meta.env.BASE_URL;
 
 export default function Printables() {
   const { addActivityToPlan, favoriteIds, toggleFavorite, saveWorksheetConfig, recordRecentActivity } = useStudio();
@@ -187,34 +187,31 @@ export default function Printables() {
 
   return (
     <div className="space-y-4 pb-24">
-      {/* Header Banner */}
-      <section className="relative rounded-[1.75rem] overflow-hidden border-2 border-white shadow-card min-h-[145px] sm:min-h-[170px] flex items-center bg-cream-50">
-        <img
-          src={`${base}art/library-finn-fox.jpg`}
-          alt="Finn the Fox with a therapy activity sheet"
-          className="absolute inset-0 w-full h-full object-cover object-right"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-ivory via-ivory/95 to-transparent sm:w-3/4" />
-        <div className="relative z-10 p-5 sm:p-7 flex items-start justify-between w-full gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-sage px-3 py-1 text-xs font-extrabold text-forest-800 mb-2">
+      {/* Clean Editorial Header */}
+      <section className="rounded-2xl bg-white border border-cream-300 p-5 sm:p-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="hidden sm:block shrink-0">
+            <StorybookCharacter id="finn" size={68} mood="happy" />
+          </div>
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 rounded-lg bg-sage px-2.5 py-0.5 text-xs font-semibold text-forest-700 mb-1.5">
               {templates.length} original templates · {totalVariations} variations
             </div>
-            <h1 className="font-display font-bold text-3xl sm:text-4xl text-forest-700 leading-tight">
+            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-forest-700 leading-tight">
               Activity &amp; Worksheet Library
             </h1>
-            <p className="text-xs sm:text-sm font-semibold text-forest-600 mt-1">
+            <p className="text-xs sm:text-sm text-forest-400 mt-0.5">
               Goal-first printable and hybrid resources with EN/ES support, adaptations, and answer keys.
             </p>
           </div>
-          <button
-            onClick={() => setOnlyFavs((v) => !v)}
-            aria-label="Toggle pinned favorites"
-            className={`min-h-[44px] min-w-[44px] p-2.5 rounded-2xl border shadow-soft transition shrink-0 ${onlyFavs ? 'bg-forest-700 text-ivory border-forest-700' : 'bg-white/95 text-forest-700 border-cream-300'}`}
-          >
-            <Bookmark className="w-5 h-5" />
-          </button>
         </div>
+        <button
+          onClick={() => setOnlyFavs((v) => !v)}
+          aria-label="Toggle pinned favorites"
+          className={`min-h-[44px] min-w-[44px] p-2.5 rounded-xl border transition shrink-0 ${onlyFavs ? 'bg-forest-700 text-ivory border-forest-700' : 'bg-cream-50 text-forest-700 border-cream-300 hover:bg-cream-200'}`}
+        >
+          <Bookmark className="w-5 h-5" />
+        </button>
       </section>
 
       {/* Search Bar (Goal-Aware) */}

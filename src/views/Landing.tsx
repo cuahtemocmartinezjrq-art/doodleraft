@@ -8,6 +8,8 @@ import {
   Sparkles, BookOpen, Gamepad2, ClipboardCheck, Send,
 } from 'lucide-react';
 import { useStudio } from '@/lib/store';
+import { BrandMark } from '@/components/Mascots';
+import { StorybookCharacter, WorldScene } from '@/components/StorybookArt';
 
 interface LandingProps {
   onEnterStudio: () => void;
@@ -37,7 +39,6 @@ const JOURNEYS = [
 
 export default function Landing({ onEnterStudio, onStartDemo }: LandingProps) {
   const { activePatient } = useStudio();
-  const base = import.meta.env.BASE_URL;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -66,13 +67,13 @@ export default function Landing({ onEnterStudio, onStartDemo }: LandingProps) {
       <header className="border-b border-cream-300 bg-white/90 backdrop-blur sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <img src={`${base}art/hero-ollie.jpg`} alt="DoodleRaft" className="w-9 h-9 rounded-full object-cover border border-forest-300" />
-            <span className="font-display font-bold text-xl text-forest-800">DoodleRaft</span>
-            <span className="badge bg-sage text-forest-800 text-[11px]">Fictional-Data Demo</span>
+            <BrandMark size={34} />
+            <span className="font-display font-bold text-xl text-forest-700">DoodleRaft</span>
+            <span className="badge bg-sage text-forest-700 text-[11px]">Fictional-Data Demo</span>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={onStartDemo} className="btn-honey !py-2 !px-4 min-h-[44px] text-xs sm:text-sm">
-              <Play className="w-4 h-4 fill-forest-800" /> 90-Sec Demo
+              <Play className="w-4 h-4 fill-forest-700" /> 90-Sec Demo
             </button>
             <button onClick={onEnterStudio} className="btn-primary !py-2 !px-4 min-h-[44px] text-xs sm:text-sm">
               Open Studio <ArrowRight className="w-4 h-4" />
@@ -85,13 +86,13 @@ export default function Landing({ onEnterStudio, onStartDemo }: LandingProps) {
         {/* Hero */}
         <section className="grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
-            <span className="badge bg-mint-100 text-forest-800 text-xs">
+            <span className="badge bg-sage text-forest-700 text-xs">
               Pediatric OT · SLP · ABA · PT Workspace
             </span>
-            <h1 className="font-display font-black text-4xl sm:text-5xl text-forest-800 leading-tight">
+            <h1 className="font-display font-bold text-4xl sm:text-5xl text-forest-700 leading-tight">
               From therapy goal to ready-to-use session in minutes.
             </h1>
-            <p className="text-base sm:text-lg text-forest-600 font-semibold leading-relaxed">
+            <p className="text-base sm:text-lg text-forest-500 font-medium leading-relaxed">
               Plan goal-linked sessions, launch adaptive interactive games or 30 differentiated printable templates,
               record real trial outcomes, and draft clinician-reviewed SOAP notes in one calm workspace.
             </p>
@@ -106,12 +107,14 @@ export default function Landing({ onEnterStudio, onStartDemo }: LandingProps) {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="rounded-[2rem] overflow-hidden border-4 border-white shadow-float bg-sage">
-              <img
-                src={`${base}art/studio-ollie-dino.jpg`}
-                alt="Ollie the Otter and Daisy the Dinosaur storybook companions"
-                className="w-full h-64 sm:h-72 object-cover"
-              />
+            <div className="rounded-3xl overflow-hidden border border-cream-300 shadow-card bg-white">
+              <div className="relative h-60 sm:h-64 flex items-center justify-center gap-4 overflow-hidden">
+                <WorldScene theme="river" className="absolute inset-0" />
+                <div className="relative z-10 flex items-end gap-3">
+                  <StorybookCharacter id="ollie" size={108} mood="happy" />
+                  <StorybookCharacter id="daisy" size={108} mood="cheering" />
+                </div>
+              </div>
               <div className="p-4 bg-white border-t border-cream-200 grid grid-cols-3 gap-2 text-center text-xs font-bold text-forest-700">
                 <div className="p-2 rounded-xl bg-cream-50">
                   <Sparkles className="w-4 h-4 mx-auto mb-1 text-forest-600" /> Goal-First Planner
