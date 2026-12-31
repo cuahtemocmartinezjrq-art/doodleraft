@@ -1,13 +1,20 @@
-/* Section 1: Therapist Studio
- * Storybook watercolor hero ("Hi, I'm Ollie!"), 2x2 illustrated Explore activities grid,
- * and connected Active Session Plan + Demo Caseload. */
+/* Section 1: Therapist Studio — matches Reference 1 (photo-3.png)
+ * Fast, clear clinical dashboard:
+ *   - Child profile selector pill + Demo learner indicator
+ *   - Illustrated "Today's session" sage banner with Ollie & Daisy + Start session ▶
+ *   - Editable Session plan timeline (reorder, quick replace, tap to launch)
+ *   - Plan with AI & + New session CTAs
+ *   - Favorites, Recently used, & Quick access to Progress */
 
+import { useState } from 'react';
 import {
-  Sparkles, Play, ChevronRight, Clock, CheckCircle2, ArrowRight,
+  Play, Sparkles, Plus, ChevronRight, Pencil, Users,
+  ArrowUp, ArrowDown, RefreshCw, Heart, Clock, CheckCircle2, FileText,
 } from 'lucide-react';
 import { useStudio } from '@/lib/store';
-import { getCatalogGame } from '@/lib/gameCatalog';
-import { createDefaultGameConfig } from '@/lib/goalToPlay';
+import { GAME_CATALOG } from '@/lib/gameCatalog';
+import { buildPlanFromGuided, createDefaultGameConfig, DEFAULT_GUIDED_INPUT } from '@/lib/goalToPlay';
+import { CHARACTERS } from '@/lib/characters';
 
 export type StudioView = 'studio' | 'copilot' | 'games' | 'printables' | 'planner' | 'progress';
 
@@ -17,200 +24,272 @@ interface Props {
 
 const base = import.meta.env.BASE_URL;
 
-const EXPLORE_CARDS = [
-  {
-    gameId: 'little-river-market',
-    title: 'River Market',
-    subtitle: 'Money skills',
-    img: `${base}art/river-market.jpg`,
-    footerBg: 'bg-mint-50',
-  },
-  {
-    gameId: 'morning-routine',
-    title: 'Morning Routine',
-    subtitle: 'Sequencing',
-    img: `${base}art/morning-routine.jpg`,
-    footerBg: 'bg-cream-100',
-  },
-  {
-    gameId: 'river-rescue',
-    title: 'River Rescue',
-    subtitle: 'Visual search',
-    img: `${base}art/river-rescue.jpg`,
-    footerBg: 'bg-mint-50',
-  },
-  {
-    gameId: 'rainbow-cove',
-    title: 'Art Studio',
-    subtitle: 'Fine motor skills',
-    img: `${base}art/art-studio.jpg`,
-    footerBg: 'bg-cream-100',
-  },
-];
+function itemThumb(title: string, type: string): string {
+  const l = title.toLowerCase();
+  if (l.includes('dress')) return `${base}art/char-daisy-dino.jpg`;
+  if (l.includes('market') || l.includes('money')) return `${base}art/river-market.jpg`;
+  if (l.includes('morning') || l.includes('routine')) return `${base}art/morning-routine.jpg`;
+  if (l.includes('rescue') || l.includes('scan')) return `${base}art/river-rescue.jpg`;
+  if (l.includes('rainbow') || l.includes('art') || l.includes('color') || l.includes('lazy')) return `${base}art/art-studio.jpg`;
+  if (l.includes('speech') || l.includes('raft') || l.includes('direction')) return `${base}art/char-luna-owl.jpg`;
+  if (l.includes('calm') || l.includes('feel') || l.includes('social')) return `${base}art/char-benny-bear.jpg`;
+  if (type === 'worksheet') return `${base}art/library-finn-fox.jpg`;
+  return `${base}art/hero-ollie.jpg`;
+}
 
 export default function Studio({ goView }: Props) {
   const {
-    patients, activePatient, setActivePatientId, activePlan,
-    recordedSessions, launchGame,
+    patients, activePatient, setActivePatientId, activePlan, setActivePlan,
+    movePlanItem, updatePlanItem, favoriteIds, recordedSessions, launchGame, setMode,
   } = useStudio();
 
-  const quickPlay = (gameId: string) => {
-    const g = getCatalogGame(gameId);
-    if (!g) return;
-    launchGame({
-      config: createDefaultGameConfig(g, { theme: activePatient.preferredTheme }),
-      returnTo: 'therapist',
+  const [editing, setEditing] = useState(false);
+
+  const favGames = favoriteIds
+    .map((id) => GAME_CATALOG.find((g) => g.id === id))
+    .filter((g): g is NonNullable<typeof g> => Boolean(g));
+
+  const startSession = () => {
+    const games = activePlan.items.filter((i) => i.type === 'game' && i.gameConfig);
+    if (games.length > 0) {
+      launchGame({
+        config: games[0].gameConfig!,
+        planItemId: games[0].id,
+        returnTo: 'child',
+        adventureQueue: games,
+        adventureIndex: 0,
+      });
+    } else {
+      setMode('child');
+    }
+  };
+
+  const quickNewSession = () => {
+    const fresh = buildPlanFromGuided({
+      ...DEFAULT_GUIDED_INPUT,
+      ageYears: activePatient.ageYears,
+      discipline: activePatient.disciplines[0] ?? 'OT',
+      interests: activePatient.preferredTheme,
+    });
+    fresh.title = `${activePatient.firstName} ${activePatient.lastInitial}. · Custom Session`;
+    setActivePlan(fresh);
+    goView('copilot');
+  };
+
+  const quickReplaceItem = (itemId: string, currentGameId?: string) => {
+    const idx = GAME_CATALOG.findIndex((g) => g.id === currentGameId);
+    const nextGame = GAME_CATALOG[(idx + 1) % GAME_CATALOG.length];
+    updatePlanItem(itemId, {
+      type: 'game',
+      title: nextGame.title,
+      titleEs: nextGame.titleEs,
+      discipline: nextGame.disciplines[0],
+      goalLabel: nextGame.skills[0],
+      gameConfig: createDefaultGameConfig(nextGame, { theme: activePatient.preferredTheme }),
     });
   };
 
   return (
-    <div className="space-y-7 animate-pop-in">
-      {/* Storybook Watercolor Hero Banner */}
-      <section className="relative rounded-[1.75rem] overflow-hidden shadow-float border-2 border-white min-h-[220px] sm:min-h-[280px] flex items-center">
-        <img
-          src={`${base}art/hero-ollie.jpg`}
-          alt="Ollie the Otter waving on a wooden river raft"
-          className="absolute inset-0 w-full h-full object-cover object-right"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-forest-800/95 via-forest-800/75 to-transparent sm:w-3/5" />
+    <div className="space-y-6 animate-pop-in">
+      {/* Page Title + Learner Selector */}
+      <div className="space-y-2.5">
+        <h1 className="font-display font-bold text-3xl sm:text-4xl text-forest-700">
+          Therapist Studio
+        </h1>
+        <div className="flex items-center gap-3 flex-wrap">
+          <select
+            value={activePatient.id}
+            onChange={(e) => setActivePatientId(e.target.value)}
+            aria-label="Select fictional learner"
+            className="rounded-full bg-sage border border-forest-200 px-4 py-1.5 text-sm font-extrabold text-forest-700 focus:outline-none focus:ring-2 focus:ring-forest-500/30 cursor-pointer"
+          >
+            {patients.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.firstName} {p.lastInitial}. ({p.ageYears}y)
+              </option>
+            ))}
+          </select>
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-forest-500">
+            <Users className="w-4 h-4" /> Demo learner
+          </span>
+        </div>
+      </div>
 
-        <div className="relative z-10 p-6 sm:p-10 max-w-sm space-y-2.5 text-white">
-          <h1 className="font-display font-black text-3xl sm:text-5xl leading-[1.05] drop-shadow-sm">
-            Hi, I’m<br />Ollie!
-          </h1>
-          <p className="text-cream-100 text-sm sm:text-base font-semibold leading-snug">
-            Ready to plan<br />a session?
-          </p>
-          <div className="pt-1">
-            <button onClick={() => goView('copilot')} className="btn-honey rounded-full px-5 py-2.5 text-sm shadow-float">
-              Plan with AI <Sparkles className="w-4 h-4" />
-            </button>
+      {/* Reference-Matched "Today's session" Illustrated Sage Card */}
+      <section className="rounded-[2rem] bg-sage border-2 border-white shadow-card overflow-hidden relative">
+        <div className="grid sm:grid-cols-5 items-center">
+          <div className="sm:col-span-3 p-6 sm:p-7 space-y-2 relative z-10">
+            <div className="text-xs font-extrabold text-forest-600 uppercase tracking-wide">
+              Today’s session
+            </div>
+            <h2 className="font-display font-bold text-2xl sm:text-3xl text-forest-700 leading-tight">
+              {activePlan.title.replace(/^.*?·\s*/, '')}
+            </h2>
+            <p className="text-sm font-bold text-forest-600">
+              {activePlan.durationMinutes} min · {activePatient.disciplines.join(' + ')}
+            </p>
           </div>
+          <div className="sm:col-span-2 h-40 sm:h-48 overflow-hidden relative">
+            <img
+              src={`${base}art/studio-ollie-dino.jpg`}
+              alt="Ollie the Otter hugging Daisy the Dinosaur"
+              className="w-full h-full object-cover object-center"
+            />
+          </div>
+        </div>
+        <div className="px-5 pb-5 pt-1 bg-sage">
+          <button
+            onClick={startSession}
+            className="btn-primary w-full py-3.5 text-base shadow-card"
+          >
+            Start session <Play className="w-4 h-4 fill-ivory" />
+          </button>
         </div>
       </section>
 
-      {/* Explore activities (2x2 Storybook Illustrated Grid) */}
-      <section className="space-y-3.5">
+      {/* Session Plan Timeline */}
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-display font-black text-xl sm:text-2xl text-forest-800">
-            Explore activities
-          </h2>
+          <h2 className="font-display font-bold text-2xl text-forest-700">Session plan</h2>
           <button
-            onClick={() => goView('games')}
-            className="text-sm font-bold text-forest-700 hover:text-forest-900 inline-flex items-center gap-0.5"
+            onClick={() => setEditing((v) => !v)}
+            className="text-sm font-bold text-forest-600 hover:text-forest-800 inline-flex items-center gap-1.5"
           >
-            View all <ChevronRight className="w-4 h-4" />
+            {editing ? 'Done' : 'Edit'} <Pencil className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-          {EXPLORE_CARDS.map((card) => (
-            <button
-              key={card.gameId}
-              onClick={() => quickPlay(card.gameId)}
-              className="group rounded-3xl overflow-hidden bg-white border border-cream-300/90 shadow-card hover:-translate-y-1 hover:shadow-float transition-all text-left flex flex-col"
+        <div className="card divide-y divide-cream-200 overflow-hidden">
+          {activePlan.items.map((item, idx) => (
+            <div
+              key={item.id}
+              className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-cream-50/70 transition"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden bg-mint-50">
+              <button
+                onClick={() => {
+                  if (item.gameConfig) {
+                    launchGame({ config: item.gameConfig, planItemId: item.id, returnTo: 'therapist' });
+                  } else {
+                    goView('planner');
+                  }
+                }}
+                className="flex items-center gap-3.5 min-w-0 flex-1 text-left"
+              >
                 <img
-                  src={card.img}
-                  alt={card.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  src={itemThumb(item.title, item.type)}
+                  alt=""
+                  className="w-11 h-11 rounded-2xl object-cover border border-cream-300 shrink-0 shadow-soft"
                 />
-              </div>
-              <div className={`px-3.5 py-3 flex items-center justify-between gap-2 ${card.footerBg}`}>
                 <div className="min-w-0">
-                  <div className="font-display font-extrabold text-sm sm:text-base text-forest-800 leading-tight">
-                    {card.title}
+                  <div className="font-extrabold text-sm sm:text-base text-forest-700 truncate flex items-center gap-1.5">
+                    {item.completed && <CheckCircle2 className="w-4 h-4 text-forest-500 shrink-0" />}
+                    <span>{item.title}</span>
                   </div>
-                  <div className="text-xs font-medium text-forest-500 mt-0.5">
-                    {card.subtitle}
+                  <div className="text-xs font-semibold text-forest-500 truncate">
+                    {item.discipline} · {item.goalLabel}
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-forest-500 shrink-0 group-hover:translate-x-0.5 transition-transform" />
-              </div>
-            </button>
+              </button>
+
+              {editing ? (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => quickReplaceItem(item.id, item.gameConfig?.gameId)}
+                    className="p-2 rounded-xl bg-sage text-forest-700 hover:bg-mint-200"
+                    title="Swap activity"
+                    aria-label="Swap activity"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => movePlanItem(item.id, -1)}
+                    disabled={idx === 0}
+                    className="p-2 rounded-xl bg-cream-100 hover:bg-cream-200 disabled:opacity-30"
+                    aria-label="Move up"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => movePlanItem(item.id, 1)}
+                    disabled={idx === activePlan.items.length - 1}
+                    className="p-2 rounded-xl bg-cream-100 hover:bg-cream-200 disabled:opacity-30"
+                    aria-label="Move down"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 text-xs font-bold text-forest-500 shrink-0">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>{item.minutes} min</span>
+                  <ChevronRight className="w-4 h-4" />
+                </div>
+              )}
+            </div>
           ))}
+        </div>
+
+        {/* Plan with AI + New Session */}
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button onClick={() => goView('copilot')} className="btn-secondary py-3 text-sm">
+            <Sparkles className="w-4 h-4 text-forest-500" /> Plan with AI
+          </button>
+          <button onClick={quickNewSession} className="btn-secondary py-3 text-sm">
+            <Plus className="w-4 h-4 text-forest-700" /> New session
+          </button>
         </div>
       </section>
 
-      {/* Connected Active Session Plan + Fictional Caseload */}
-      <section className="grid lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 card p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div>
-              <div className="label !mb-0.5">Active Session · {activePatient.firstName} {activePatient.lastInitial}.</div>
-              <h3 className="font-display font-extrabold text-lg text-forest-800">{activePlan.title}</h3>
-            </div>
-            <button onClick={() => goView('planner')} className="btn-secondary !py-1.5 text-xs">
-              Edit Plan <ArrowRight className="w-3.5 h-3.5" />
+      {/* Meet the 8 Storybook Companions + Favorites & Recent */}
+      <section className="grid md:grid-cols-2 gap-5">
+        <div className="card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-bold text-lg text-forest-700 flex items-center gap-2">
+              <Heart className="w-4 h-4 text-coral-500" /> Favorite Games
+            </h3>
+            <button onClick={() => goView('games')} className="text-xs font-bold text-forest-500 hover:underline">
+              Browse all 15
             </button>
           </div>
-
-          <div className="space-y-2">
-            {activePlan.items.slice(0, 4).map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-cream-50 border border-cream-200"
+          <div className="grid grid-cols-2 gap-2.5">
+            {favGames.slice(0, 4).map((g) => (
+              <button
+                key={g.id}
+                onClick={() => launchGame({ config: createDefaultGameConfig(g, { theme: activePatient.preferredTheme }), returnTo: 'therapist' })}
+                className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-cream-50 border border-cream-200 hover:border-forest-400 text-left transition"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className={`w-8 h-8 rounded-xl grid place-items-center text-sm shrink-0 ${item.completed ? 'bg-mint-300 text-forest-900' : 'bg-white border border-cream-300'}`}>
-                    {item.completed ? <CheckCircle2 className="w-4 h-4" /> : item.type === 'game' ? '🎮' : item.type === 'worksheet' ? '📄' : '🤸'}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-forest-800 truncate">{item.title}</div>
-                    <div className="text-xs text-forest-500 flex items-center gap-1.5">
-                      <span>{item.discipline}</span>
-                      <span>·</span>
-                      <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> {item.minutes} min</span>
-                    </div>
-                  </div>
-                </div>
-                {item.gameConfig && (
-                  <button
-                    onClick={() => launchGame({ config: item.gameConfig!, planItemId: item.id, returnTo: 'therapist' })}
-                    className="btn-mint !py-1.5 !px-3 text-xs shrink-0"
-                  >
-                    <Play className="w-3.5 h-3.5" /> Play
-                  </button>
-                )}
-              </div>
+                <img src={CHARACTERS[g.mascot].image} alt={g.title} className="w-9 h-9 rounded-xl object-cover shrink-0" />
+                <span className="text-xs font-extrabold text-forest-700 line-clamp-2">{g.title}</span>
+              </button>
             ))}
           </div>
         </div>
 
-        <div className="card p-5 sm:p-6 space-y-3.5">
+        <div className="card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <div>
-              <div className="label !mb-0.5">Fictional Learners</div>
-              <h3 className="font-display font-extrabold text-lg text-forest-800">Demo Caseload</h3>
-            </div>
-            <span className="badge bg-mint-100 text-forest-800">{recordedSessions.length} logs</span>
+            <h3 className="font-display font-bold text-lg text-forest-700 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-forest-500" /> Recent Notes & Trials
+            </h3>
+            <button onClick={() => goView('progress')} className="text-xs font-bold text-forest-500 hover:underline">
+              Open Progress
+            </button>
           </div>
           <div className="space-y-2">
-            {patients.map((p) => {
-              const selected = p.id === activePatient.id;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => setActivePatientId(p.id)}
-                  className={`w-full text-left p-3 rounded-2xl border-2 transition ${
-                    selected ? 'border-forest-700 bg-mint-50' : 'border-cream-200 bg-white hover:border-mint-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-display font-extrabold text-sm text-forest-800">
-                      {p.firstName} {p.lastInitial}. <span className="font-semibold text-forest-400">· {p.ageYears}y</span>
-                    </span>
-                    <div className="flex gap-1">
-                      {p.disciplines.map((d) => (
-                        <span key={d} className="badge bg-cream-200 text-forest-700 text-[10px]">{d}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-forest-500 mt-1 line-clamp-1">{p.supportNote}</p>
-                </button>
-              );
-            })}
+            {recordedSessions.slice(0, 3).map((r) => (
+              <button
+                key={r.id}
+                onClick={() => goView('progress')}
+                className="w-full flex items-center justify-between p-2.5 rounded-2xl bg-cream-50 border border-cream-200 hover:border-forest-400 text-left text-xs transition"
+              >
+                <div>
+                  <div className="font-extrabold text-forest-700">{r.activityTitle}</div>
+                  <div className="text-forest-500">{r.patientName} · {r.assistanceLevel}</div>
+                </div>
+                <span className="badge bg-sage text-forest-700 tabular-nums">
+                  {r.independentCorrect}/{r.trials}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       </section>

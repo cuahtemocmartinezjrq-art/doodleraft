@@ -4,10 +4,15 @@ export type Language = 'en' | 'es';
 export type Difficulty = 'easy' | 'standard' | 'challenge';
 
 export interface AccessibilitySettings {
+  lowStimulation: boolean;
   reduceMotion: boolean;
+  soundEnabled: boolean;
   largerText: boolean;
   highContrast: boolean;
   touchTargets: boolean;
+  untimedMode: boolean;
+  simplifiedInstructions: boolean;
+  ageNeutralTheme: boolean;
 }
 
 export interface Settings {
@@ -33,50 +38,43 @@ interface SettingsContextValue {
 const DEFAULTS: Settings = {
   language: 'en',
   difficulty: 'standard',
-  a11y: { reduceMotion: false, largerText: false, highContrast: false, touchTargets: false },
+  a11y: {
+    lowStimulation: false,
+    reduceMotion: false,
+    soundEnabled: true,
+    largerText: false,
+    highContrast: false,
+    touchTargets: false,
+    untimedMode: true,
+    simplifiedInstructions: false,
+    ageNeutralTheme: false,
+  },
 };
 
 const STRINGS: Record<string, { en: string; es: string }> = {
-  'nav.today': { en: 'Today', es: 'Hoy' },
-  'nav.copilot': { en: 'Copilot', es: 'Copiloto' },
-  'nav.caseload': { en: 'Caseload', es: 'Casos' },
+  'nav.studio': { en: 'Studio', es: 'Estudio' },
   'nav.library': { en: 'Library', es: 'Biblioteca' },
-  'nav.printables': { en: 'Printables', es: 'Imprimibles' },
+  'nav.play': { en: 'Play', es: 'Jugar' },
   'nav.progress': { en: 'Progress', es: 'Progreso' },
-  'app.tagline': { en: 'calm, goal-directed pediatric sessions', es: 'sesiones pediátricas calmadas y dirigidas por metas' },
-  'app.disclaimer': { en: 'demo data, not a medical record · not HIPAA compliant', es: 'datos de demostración, no es un registro médico · no cumple con HIPAA' },
-  'copilot.title': { en: 'Session Copilot', es: 'Copiloto de Sesión' },
-  'copilot.subtitle': { en: 'Describe your learner and your plan. I draft, you decide.', es: 'Describe a tu estudiante y tu plan. Yo preparo el borrador, tú decides.' },
-  'copilot.placeholder': { en: 'Try: 5-year-old, working on /s/ blends, 20 minutes, crayons and paper… or ask to modify the plan', es: 'Prueba: niño de 5 años, trabaja grupos de /s/, 20 minutos, crayones y papel… o pide cambios al plan' },
-  'copilot.send': { en: 'Send', es: 'Enviar' },
-  'copilot.thinking': { en: 'Drafting plan…', es: 'Preparando borrador…' },
-  'copilot.thinkingLive': { en: 'Contacting server-side AI…', es: 'Consultando IA del servidor…' },
-  'copilot.retry': { en: 'Retry', es: 'Reintentar' },
-  'copilot.retryLive': { en: 'Retry live AI', es: 'Reintentar IA en vivo' },
-  'copilot.useLocal': { en: 'Use local planner', es: 'Usar planificador local' },
-  'copilot.modeAuto': { en: 'Auto (AI + local fallback)', es: 'Auto (IA + respaldo local)' },
-  'copilot.modeLocal': { en: 'Local rules only', es: 'Solo reglas locales' },
-  'copilot.newChat': { en: 'New plan', es: 'Nuevo plan' },
-  'copilot.demoBanner': { en: 'API keys stay server-side. When no free-tier AI key is configured, the deterministic on-device rule engine runs honestly — never simulated AI.', es: 'Las claves API se mantienen en el servidor. Sin clave de IA gratuita configurada, el motor local de reglas se ejecuta de forma transparente — nunca IA simulada.' },
-  'plan.title': { en: 'Draft session plan', es: 'Borrador de plan' },
-  'plan.launchGame': { en: 'Launch game', es: 'Abrir juego' },
-  'plan.printSheet': { en: 'Worksheet', es: 'Hoja de trabajo' },
-  'plan.soap': { en: 'SOAP draft', es: 'Borrador SOAP' },
-  'plan.saveSession': { en: 'Save session', es: 'Guardar sesión' },
+  'settings.title': { en: 'Accessibility & Preferences', es: 'Accesibilidad y Ajustes' },
+  'settings.language': { en: 'Language', es: 'Idioma' },
+  'settings.difficulty': { en: 'Default Difficulty', es: 'Dificultad' },
+  'settings.a11y': { en: 'Sensory & Accessibility', es: 'Sensorial y Accesibilidad' },
+  'settings.lowStimulation': { en: 'Low-stimulation mode', es: 'Modo baja estimulación' },
+  'settings.reduceMotion': { en: 'Reduce motion', es: 'Menos movimiento' },
+  'settings.soundEnabled': { en: 'Audio & voice prompts', es: 'Audio y voz' },
+  'settings.largerText': { en: 'Larger text', es: 'Texto más grande' },
+  'settings.highContrast': { en: 'High contrast', es: 'Alto contraste' },
+  'settings.touchTargets': { en: 'Larger touch targets', es: 'Botones más grandes' },
+  'settings.untimedMode': { en: 'Untimed activities (no countdown)', es: 'Sin límite de tiempo' },
+  'settings.simplifiedInstructions': { en: 'Simplified instructions', es: 'Instrucciones simples' },
+  'settings.ageNeutralTheme': { en: 'Age-neutral theme (older learners)', es: 'Tema neutral (mayores)' },
   'game.correct': { en: 'Correct', es: 'Correcto' },
   'game.wrong': { en: 'Try again', es: 'Otra vez' },
   'game.prompted': { en: 'Prompted', es: 'Con ayuda' },
   'game.done': { en: 'Great work!', es: '¡Buen trabajo!' },
   'game.exit': { en: 'Exit game', es: 'Salir' },
   'game.rounds': { en: 'Rounds', es: 'Rondas' },
-  'settings.title': { en: 'Settings', es: 'Ajustes' },
-  'settings.language': { en: 'Language', es: 'Idioma' },
-  'settings.difficulty': { en: 'Difficulty', es: 'Dificultad' },
-  'settings.a11y': { en: 'Accessibility', es: 'Accesibilidad' },
-  'settings.reduceMotion': { en: 'Reduce motion', es: 'Menos movimiento' },
-  'settings.largerText': { en: 'Larger text', es: 'Texto más grande' },
-  'settings.highContrast': { en: 'High contrast', es: 'Alto contraste' },
-  'settings.touchTargets': { en: 'Bigger touch targets', es: 'Botones más grandes' },
 };
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
@@ -92,7 +90,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         };
       }
     } catch {
-      /* ignore corrupted storage */
+      /* ignore */
     }
     return DEFAULTS;
   });
@@ -101,7 +99,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem('doodleraft.settings', JSON.stringify(settings));
     } catch {
-      /* ignore storage quota errors */
+      /* ignore */
     }
   }, [settings]);
 

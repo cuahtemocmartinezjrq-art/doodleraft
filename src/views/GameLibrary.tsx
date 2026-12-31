@@ -9,31 +9,26 @@ import { GAME_CATALOG, THEME_META, type MascotId, type ThemeId } from '@/lib/gam
 import { createDefaultGameConfig, type DifficultyLevel } from '@/lib/goalToPlay';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
-import { OllieOtter, PipFrog, TobyTurtle, WillowDuck } from '@/components/Mascots';
+import { CHARACTERS, type CharacterId } from '@/lib/characters';
 import type { Discipline } from '@/lib/types';
 
-function mascotIcon(id: MascotId) {
-  if (id === 'toby') return <TobyTurtle size={52} />;
-  if (id === 'pip') return <PipFrog size={52} />;
-  if (id === 'willow') return <WillowDuck size={52} />;
-  return <OllieOtter size={52} animate={false} />;
+function charForGame(id: string, fallback: MascotId): CharacterId {
+  if (id === 'dress-up') return 'daisy';
+  if (id === 'speech-safari' || id === 'raft-route') return 'luna';
+  if (id === 'friendship-island') return 'benny';
+  if (id === 'rainbow-cove' || id === 'builder') return 'finn';
+  if (id === 'little-river-market' || id === 'kitchen' || id === 'treasure-sort' || id === 'memory-lagoon') return 'willow';
+  if (id === 'morning-routine' || id === 'laundry' || id === 'safety-town') return 'toby';
+  if (id === 'river-rescue' || id === 'trail-builder') return 'pip';
+  return fallback;
 }
 
-const base = import.meta.env.BASE_URL;
-const GAME_ART: Record<string, string> = {
-  'dress-up': `${base}art/hero-ollie.jpg`,
-  'little-river-market': `${base}art/river-market.jpg`,
-  'morning-routine': `${base}art/morning-routine.jpg`,
-  'river-rescue': `${base}art/river-rescue.jpg`,
-  'rainbow-cove': `${base}art/art-studio.jpg`,
-};
-
 const ACCENT_BG: Record<string, string> = {
-  mint: 'from-mint-100 to-cream-50 border-mint-200',
-  honey: 'from-honey-100 to-cream-50 border-honey-200',
-  coral: 'from-coral-100 to-cream-50 border-coral-200',
-  forest: 'from-forest-50 to-cream-50 border-mint-200',
-  sky: 'from-sky-100 to-cream-50 border-sky-200',
+  mint: 'from-sage/60 to-white border-forest-200',
+  honey: 'from-honey-100/70 to-white border-honey-200',
+  coral: 'from-coral-50 to-white border-coral-200',
+  forest: 'from-sage/40 to-white border-forest-200',
+  sky: 'from-sky-100/70 to-white border-sky-200',
 };
 
 export default function GameLibrary() {
@@ -153,40 +148,26 @@ export default function GameLibrary() {
         {filtered.map((g) => {
           const fav = favoriteIds.includes(g.id);
           const added = addedId === g.id;
-          const art = GAME_ART[g.id];
+          const char = CHARACTERS[charForGame(g.id, g.mascot)];
           return (
             <div key={g.id} className={`rounded-3xl bg-gradient-to-br ${ACCENT_BG[g.accent]} border-2 overflow-hidden shadow-soft flex flex-col justify-between hover:shadow-card transition`}>
-              {art && (
-                <div className="aspect-[16/10] w-full overflow-hidden relative">
-                  <img src={art} alt={g.title} className="w-full h-full object-cover" />
-                  <button
-                    onClick={() => toggleFavorite(g.id)}
-                    aria-label="Toggle favorite"
-                    className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 hover:bg-white shadow-soft transition"
-                  >
-                    <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-400'}`} />
-                  </button>
-                </div>
-              )}
+              <div className="aspect-[16/10] w-full overflow-hidden relative bg-cream-50">
+                <img src={char.image} alt={g.title} loading="lazy" className="w-full h-full object-cover" />
+                <button
+                  onClick={() => toggleFavorite(g.id)}
+                  aria-label="Toggle favorite"
+                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/90 hover:bg-white shadow-soft transition"
+                >
+                  <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-400'}`} />
+                </button>
+              </div>
               <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                <div className="space-y-3">
-                  {!art && (
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="bg-white/85 rounded-2xl p-2 shadow-soft">{mascotIcon(g.mascot)}</div>
-                      <button
-                        onClick={() => toggleFavorite(g.id)}
-                        aria-label="Toggle favorite"
-                        className="p-2 rounded-full bg-white/80 hover:bg-white transition"
-                      >
-                        <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-400'}`} />
-                      </button>
-                    </div>
-                  )}
+                <div className="space-y-2.5">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-display font-extrabold text-lg text-forest-800">{es ? g.titleEs : g.title}</h3>
+                      <h3 className="font-display font-bold text-lg text-forest-700">{es ? g.titleEs : g.title}</h3>
                       {g.flagship && (
-                        <span className="badge bg-honey-200 text-forest-900">
+                        <span className="badge bg-honey-300 text-forest-800">
                           <Sparkles className="w-3 h-3" /> Flagship
                         </span>
                       )}
@@ -195,12 +176,12 @@ export default function GameLibrary() {
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {g.disciplines.map((d) => (
-                      <span key={d} className="badge bg-forest-700 text-cream-50 text-[10px]">{d}</span>
+                      <span key={d} className="badge bg-forest-700 text-ivory text-[10px]">{d}</span>
                     ))}
                     {g.skills.slice(0, 2).map((s) => (
-                      <span key={s} className="badge bg-white/85 text-forest-700 text-[10px] border border-cream-300">{s}</span>
+                      <span key={s} className="badge bg-white/90 text-forest-700 text-[10px] border border-cream-300">{s}</span>
                     ))}
-                    <span className="badge bg-white/70 text-forest-500 text-[10px]">{g.ageRange[0]}–{g.ageRange[1]}y</span>
+                    <span className="badge bg-white/80 text-forest-500 text-[10px]">{g.ageRange[0]}–{g.ageRange[1]}y</span>
                   </div>
                   {g.clinicalNote && (
                     <p className="text-[10px] text-forest-500 italic">{g.clinicalNote}</p>
@@ -212,7 +193,7 @@ export default function GameLibrary() {
                     <Play className="w-3.5 h-3.5" /> Play
                   </button>
                   <button onClick={() => handleAdd(g.id)} className="btn-secondary text-xs !py-2 !px-3">
-                    {added ? <Check className="w-3.5 h-3.5 text-mint-600" /> : <Plus className="w-3.5 h-3.5" />}
+                    {added ? <Check className="w-3.5 h-3.5 text-forest-500" /> : <Plus className="w-3.5 h-3.5" />}
                     {added ? 'Added' : 'Plan'}
                   </button>
                 </div>

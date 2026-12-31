@@ -1,166 +1,233 @@
-/* Child Mode: Immersive DoodleRaft Adventure World Map
- * Colorful, calm, playful, with floating clouds, twinkling stars, and adorable
- * river companions at all 8 stops. */
+/* Section 6: Child Mode — matches Reference 3 (photo-1.jpg)
+ * Immersive illustrated river adventure acting as a visual schedule for the child's session:
+ *   - Full-bleed vertical watercolor river scene (child-river-map.jpg)
+ *   - "Hi, Maya!" + "My river adventure" + Sticker badge + Protected Therapist lock
+ *   - Winding dotted river trail connecting numbered activity stops with character companions
+ *   - Large golden "Start [Next Activity] ▶" + Audio Read-Aloud button + All 10 Worlds toggle */
 
-import { Lock, Play, Sparkles, Award } from 'lucide-react';
-import { WORLD_LOCATIONS, getCatalogGame, type MascotId } from '@/lib/gameCatalog';
+import { useState } from 'react';
+import { Lock, Play, Star, Volume2, Compass, Pause } from 'lucide-react';
+import { WORLD_LOCATIONS, getCatalogGame } from '@/lib/gameCatalog';
 import { createDefaultGameConfig } from '@/lib/goalToPlay';
+import { CHARACTERS, type CharacterId } from '@/lib/characters';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
-import { OllieOtter, PipFrog, TobyTurtle, WillowDuck } from '@/components/Mascots';
+import { speakPrompt } from '@/lib/sound';
+import { BrandMark } from '@/components/Mascots';
 
-function renderMascot(id: MascotId, size = 44) {
-  if (id === 'toby') return <TobyTurtle size={size} />;
-  if (id === 'pip') return <PipFrog size={size} />;
-  if (id === 'willow') return <WillowDuck size={size} />;
-  return <OllieOtter size={size} animate={false} />;
+const base = import.meta.env.BASE_URL;
+
+function characterForItem(title: string, gameId?: string): CharacterId {
+  const l = `${title} ${gameId ?? ''}`.toLowerCase();
+  if (l.includes('dress')) return 'daisy';
+  if (l.includes('morning') || l.includes('routine') || l.includes('laundry')) return 'toby';
+  if (l.includes('market') || l.includes('kitchen')) return 'willow';
+  if (l.includes('rescue') || l.includes('trail') || l.includes('memory')) return 'pip';
+  if (l.includes('rainbow') || l.includes('art') || l.includes('builder')) return 'finn';
+  if (l.includes('speech') || l.includes('language')) return 'luna';
+  if (l.includes('friend') || l.includes('calm') || l.includes('feel')) return 'benny';
+  return 'ollie';
 }
 
 export default function ChildMode() {
   const { activePatient, activePlan, launchGame, setMode, stickersEarned } = useStudio();
   const { settings } = useSettings();
   const es = settings.language === 'es';
+  const [showBreak, setShowBreak] = useState(false);
+  const [showWorlds, setShowWorlds] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
 
-  const adventureGames = activePlan.items.filter((i) => i.type === 'game' && i.gameConfig);
+  const adventureItems = activePlan.items.filter((i) => i.type === 'game' && i.gameConfig);
+  const nextStop = adventureItems.find((i) => !i.completed) ?? adventureItems[0];
 
-  const launchAdventure = () => {
-    if (!adventureGames.length) return;
-    const first = adventureGames[0];
+  const launchStop = (idx: number) => {
+    const item = adventureItems[idx];
+    if (!item?.gameConfig) return;
     launchGame({
-      config: first.gameConfig!,
-      planItemId: first.id,
+      config: item.gameConfig,
+      planItemId: item.id,
       returnTo: 'child',
-      adventureQueue: adventureGames,
-      adventureIndex: 0,
+      adventureQueue: adventureItems,
+      adventureIndex: idx,
     });
   };
 
+  const readAdventureAloud = () => {
+    const text = nextStop
+      ? (es
+          ? `¡Hola ${activePatient.firstName}! Tu siguiente parada es ${nextStop.titleEs}.`
+          : `Hi ${activePatient.firstName}! Let’s start your river adventure with ${nextStop.title}!`)
+      : `Hi ${activePatient.firstName}! Pick a river world to play!`;
+    speakPrompt(text, settings.language, true);
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-100 via-cream-100 to-mint-100 flex flex-col">
-      <header className="px-4 sm:px-6 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 bg-white/95 px-4 py-1.5 rounded-full border-2 border-mint-200 shadow-soft">
-          <OllieOtter size={36} animate={false} />
-          <span className="font-display font-extrabold text-forest-800 text-sm">
+    <div className={`min-h-screen relative flex flex-col overflow-hidden bg-forest-800 ${settings.a11y.lowStimulation ? 'low-stim' : ''}`}>
+      {/* Full-bleed vertical watercolor river scene */}
+      <img
+        src={`${base}art/child-river-map.jpg`}
+        alt="Illustrated river adventure world"
+        className="absolute inset-0 w-full h-full object-cover"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-ivory/80 via-transparent to-ivory/35 pointer-events-none" />
+
+      {/* Top Bar matching Reference 3 */}
+      <header className="relative z-20 max-w-2xl w-full mx-auto px-4 pt-4 flex items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-1.5">
+            <BrandMark size={26} />
+            <span className="font-display font-bold text-base text-forest-700">DoodleRaft</span>
+          </div>
+          <h1 className="font-display font-bold text-3xl sm:text-4xl text-forest-700 mt-0.5">
             {es ? `¡Hola, ${activePatient.firstName}!` : `Hi, ${activePatient.firstName}!`}
-          </span>
+          </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="badge bg-honey-200 text-forest-900 py-1.5 px-3 text-xs border border-honey-300">
-            <Award className="w-3.5 h-3.5" /> {stickersEarned.length} {es ? 'stickers' : 'stickers'}
+        <div className="flex items-center gap-2 pt-1">
+          <span className="badge bg-ivory/95 border-2 border-honey-300 text-forest-700 py-1.5 px-3 text-xs shadow-soft">
+            <Star className="w-3.5 h-3.5 fill-honey-300 text-honey-400" /> {stickersEarned.length} stickers
           </span>
           <button
-            onClick={() => setMode('therapist')}
-            className="btn-secondary !py-1.5 !px-3 text-xs rounded-full"
-            title="Return to Therapist Mode"
+            onClick={() => setShowBreak(true)}
+            className="w-9 h-9 rounded-full bg-ivory/95 border-2 border-cream-300 grid place-items-center text-forest-700 shadow-soft"
+            title="Calm Break"
+            aria-label="Take a calm break"
           >
-            <Lock className="w-3.5 h-3.5" /> {es ? 'Modo Terapeuta' : 'Therapist Mode'}
+            <Pause className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setConfirmExit(true)}
+            className="w-9 h-9 rounded-full bg-ivory/95 border-2 border-cream-300 grid place-items-center text-forest-700 shadow-soft"
+            title="Return to Therapist Mode"
+            aria-label="Return to Therapist Mode"
+          >
+            <Lock className="w-4 h-4" />
           </button>
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 space-y-6">
-        {adventureGames.length > 0 && (
-          <div className="bg-white/95 backdrop-blur rounded-3xl p-5 border-2 border-honey-300 shadow-card flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-honey-200 grid place-items-center shrink-0 animate-wiggle">
-                <Sparkles className="w-7 h-7 text-forest-800" />
-              </div>
-              <div>
-                <div className="font-display font-black text-xl text-forest-800">
-                  {es ? '¡Tu aventura de hoy está lista!' : 'Today’s River Adventure is ready!'}
-                </div>
-                <p className="text-sm font-semibold text-forest-500">
-                  {adventureGames.length} {es ? 'paradas divertidas' : 'fun stops'} · {adventureGames.map((g) => (es ? g.titleEs : g.title)).join(' → ')}
-                </p>
-              </div>
-            </div>
-            <button onClick={launchAdventure} className="btn-mint text-base px-6 py-3 rounded-2xl">
-              <Play className="w-5 h-5" /> {es ? '¡Empezar!' : 'Start Adventure!'}
-            </button>
-          </div>
-        )}
-
-        {/* Interactive Storybook River World Map */}
-        <div className="relative rounded-[2.25rem] overflow-hidden border-4 border-white shadow-float bg-gradient-to-br from-sky-100 via-cream-50 to-mint-100 min-h-[450px] sm:min-h-[520px]">
-          <svg viewBox="0 0 1000 540" className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid slice">
-            <path d="M0 175 Q220 90 480 155 T1000 135 L1000 0 L0 0 Z" fill="#E5F2F8" />
-            {/* Cute fluffy clouds */}
-            <g fill="#FFFFFF" opacity="0.9">
-              <circle cx="150" cy="68" r="22" /><circle cx="176" cy="62" r="26" /><circle cx="204" cy="70" r="20" />
-              <circle cx="620" cy="54" r="18" /><circle cx="645" cy="48" r="22" /><circle cx="670" cy="56" r="17" />
-            </g>
-            {/* Smiling warm sun */}
-            <circle cx="885" cy="72" r="40" fill="#F6CE75" />
-            <circle cx="875" cy="68" r="3" fill="#183F3B" />
-            <circle cx="895" cy="68" r="3" fill="#183F3B" />
-            <path d="M878 78 Q885 84 892 78" stroke="#183F3B" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-            {/* Soft meadow hills */}
-            <path d="M0 440 Q250 370 520 430 T1000 410 L1000 540 L0 540 Z" fill="#DEF1EA" />
-            {/* Winding adventure river */}
-            <path
-              d="M120 300 C240 160, 440 110, 620 150 C810 190, 880 340, 720 400 C540 465, 290 420, 150 430"
-              fill="none"
-              stroke="#5AAFD6"
-              strokeWidth="48"
-              strokeLinecap="round"
-              opacity="0.48"
-            />
-            <path
-              d="M120 300 C240 160, 440 110, 620 150 C810 190, 880 340, 720 400 C540 465, 290 420, 150 430"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="4"
-              strokeDasharray="12 16"
-              strokeLinecap="round"
-              opacity="0.8"
-            />
-          </svg>
-
-          {WORLD_LOCATIONS.map((loc) => {
-            const firstGame = getCatalogGame(loc.gameIds[0]);
-            const inPlan = adventureGames.some((a) => loc.gameIds.includes(a.gameConfig?.gameId ?? ''));
-            return (
-              <button
-                key={loc.id}
-                onClick={() => {
-                  if (!firstGame) return;
-                  const planItem = adventureGames.find((a) => loc.gameIds.includes(a.gameConfig?.gameId ?? ''));
-                  launchGame({
-                    config: planItem?.gameConfig ?? createDefaultGameConfig(firstGame, { theme: activePatient.preferredTheme, language: settings.language }),
-                    planItemId: planItem?.id,
-                    returnTo: 'child',
-                  });
-                }}
-                style={{ left: `${loc.x}%`, top: `${loc.y}%`, transform: 'translate(-50%, -50%)' }}
-                className={`absolute group flex flex-col items-center gap-1 transition-transform hover:scale-110 focus:outline-none ${inPlan ? 'z-20' : 'z-10'}`}
-              >
-                <div
-                  className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 shadow-float grid place-items-center transition ${
-                    inPlan ? 'border-honey-400 ring-4 ring-honey-200 animate-bob' : 'border-white'
-                  }`}
-                  style={{ backgroundColor: loc.color }}
-                >
-                  {renderMascot(loc.mascot, 50)}
-                </div>
-                <span className="px-3 py-1 rounded-full bg-white/95 shadow-soft font-display font-extrabold text-[11px] sm:text-xs text-forest-800 whitespace-nowrap border border-cream-200">
-                  {es ? loc.nameEs : loc.name}
-                </span>
-              </button>
-            );
-          })}
+      {/* Main River Adventure Schedule */}
+      <main className="relative z-10 flex-1 max-w-2xl w-full mx-auto px-4 py-3 flex flex-col justify-between gap-4">
+        <div className="text-center space-y-2">
+          <h2 className="font-display font-bold text-3xl sm:text-4xl text-forest-700 drop-shadow-[0_2px_6px_rgba(255,249,238,0.95)] leading-tight">
+            {es ? 'Mi aventura\nen el río' : 'My river\nadventure'}
+          </h2>
+          <button
+            onClick={() => setShowWorlds((v) => !v)}
+            className="badge bg-ivory/90 text-forest-700 border border-cream-300 py-1 px-3 shadow-soft hover:bg-white"
+          >
+            <Compass className="w-3.5 h-3.5" /> {showWorlds ? 'Show My Schedule' : 'Explore All 10 Worlds'}
+          </button>
         </div>
 
-        {stickersEarned.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap justify-center">
-            {stickersEarned.map((st) => (
-              <span key={st} className="badge bg-white text-forest-700 border border-cream-300 shadow-soft py-1.5 px-3">
-                ⭐ {st}
-              </span>
-            ))}
+        {showWorlds ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 my-auto pb-24">
+            {WORLD_LOCATIONS.map((loc, idx) => {
+              const firstGame = getCatalogGame(loc.gameIds[0]);
+              const char = CHARACTERS[characterForItem(loc.name, firstGame?.id)];
+              return (
+                <button
+                  key={loc.id}
+                  onClick={() => {
+                    if (!firstGame) return;
+                    launchGame({
+                      config: createDefaultGameConfig(firstGame, { theme: activePatient.preferredTheme, language: settings.language }),
+                      returnTo: 'child',
+                    });
+                  }}
+                  className="bg-ivory/95 rounded-3xl p-3 border-2 border-honey-300 shadow-float flex flex-col items-center gap-2 hover:scale-105 transition"
+                >
+                  <img src={char.image} alt={loc.name} className="w-16 h-16 rounded-2xl object-cover" />
+                  <span className="font-display font-bold text-xs text-forest-700 text-center">
+                    {idx + 1}. {es ? loc.nameEs : loc.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          /* Dynamic Winding River Stops matching Reference 3 */
+          <div className="relative flex-1 flex flex-col justify-evenly gap-5 py-2 pb-24">
+            {adventureItems.slice(0, 4).map((item, idx) => {
+              const charId = characterForItem(item.title, item.gameConfig?.gameId);
+              const char = CHARACTERS[charId];
+              const alignRight = idx % 2 === 1;
+              return (
+                <div
+                  key={item.id}
+                  className={`flex flex-col ${alignRight ? 'items-end pr-2' : 'items-start pl-2'} relative`}
+                >
+                  <button
+                    onClick={() => launchStop(idx)}
+                    className="group flex flex-col items-center gap-1.5 focus:outline-none"
+                  >
+                    <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 overflow-hidden shadow-float transition group-hover:scale-105 ${item.completed ? 'border-mint-400' : 'border-ivory'}`}>
+                      <img src={char.image} alt={char.name} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="inline-flex items-center gap-2 rounded-full bg-ivory/95 border-2 border-honey-300 px-3.5 py-1.5 shadow-float">
+                      <span className="w-6 h-6 rounded-full bg-honey-300 text-forest-800 font-display font-bold text-xs grid place-items-center shrink-0">
+                        {item.completed ? '✓' : idx + 1}
+                      </span>
+                      <span className="font-display font-bold text-sm sm:text-base text-forest-700 whitespace-nowrap">
+                        {es ? item.titleEs : item.title}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </main>
+
+      {/* Fixed Bottom Start CTA + Audio Button matching Reference 3 */}
+      <div className="fixed bottom-0 inset-x-0 z-20 bg-ivory/95 backdrop-blur border-t border-cream-300 px-4 py-3">
+        <div className="max-w-2xl mx-auto flex items-center gap-3">
+          <button
+            onClick={() => launchStop(Math.max(0, adventureItems.findIndex((i) => !i.completed)))}
+            className="btn-honey flex-1 py-3.5 text-base sm:text-lg shadow-card"
+          >
+            <Play className="w-5 h-5 fill-forest-800" />
+            {nextStop
+              ? (es ? `Iniciar ${nextStop.titleEs}` : `Start ${nextStop.title}`)
+              : (es ? '¡Explorar!' : 'Start Adventure!')}
+          </button>
+          <button
+            onClick={readAdventureAloud}
+            aria-label="Read instructions aloud"
+            className="w-12 h-12 rounded-full bg-white border-2 border-forest-700 grid place-items-center text-forest-700 shadow-soft shrink-0 active:scale-95"
+          >
+            <Volume2 className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Calm Break Overlay */}
+      {showBreak && (
+        <div className="fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm grid place-items-center p-4" onClick={() => setShowBreak(false)}>
+          <div className="card max-w-sm w-full p-6 text-center space-y-4 shadow-float" onClick={(e) => e.stopPropagation()}>
+            <img src={CHARACTERS.benny.image} alt="Benny the Bear" className="w-28 h-28 rounded-3xl mx-auto object-cover border-2 border-sage" />
+            <h3 className="font-display font-bold text-2xl text-forest-700">Calm Break with Benny</h3>
+            <p className="text-sm text-forest-600">Take 3 slow breaths: smell the flowers, blow out the bubbles. You can return whenever you feel ready.</p>
+            <button onClick={() => setShowBreak(false)} className="btn-primary w-full py-3">I’m Ready to Continue</button>
+          </div>
+        </div>
+      )}
+
+      {/* Protected Return to Therapist Mode */}
+      {confirmExit && (
+        <div className="fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm grid place-items-center p-4" onClick={() => setConfirmExit(false)}>
+          <div className="card max-w-xs w-full p-6 text-center space-y-4 shadow-float" onClick={(e) => e.stopPropagation()}>
+            <Lock className="w-8 h-8 text-forest-700 mx-auto" />
+            <h3 className="font-display font-bold text-lg text-forest-700">Therapist Check</h3>
+            <p className="text-xs text-forest-500">Return to Therapist Studio?</p>
+            <div className="flex gap-2">
+              <button onClick={() => setConfirmExit(false)} className="btn-secondary flex-1 text-xs">Stay</button>
+              <button onClick={() => { setConfirmExit(false); setMode('therapist'); }} className="btn-primary flex-1 text-xs">Exit to Studio</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -222,6 +222,13 @@ export default function Progress() {
                     }} />
                   </div>
                   <div>
+                    <label className="label">Incorrect</label>
+                    <input type="number" min={0} className="input !py-1.5" value={r.incorrect} onChange={(e) => {
+                      const v = Math.max(0, Number(e.target.value) || 0);
+                      updateRecordedSession(r.id, { incorrect: v, trials: r.independentCorrect + r.prompted + v });
+                    }} />
+                  </div>
+                  <div>
                     <label className="label">Assistance Level</label>
                     <select className="input !py-1.5" value={r.assistanceLevel} onChange={(e) => updateRecordedSession(r.id, { assistanceLevel: e.target.value as AssistanceLevel })}>
                       <option value="independent">Independent</option>
@@ -231,7 +238,28 @@ export default function Progress() {
                       <option value="maximal">Maximal</option>
                     </select>
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
+                    <label className="label">Cues Provided</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {['Verbal cue', 'Visual cue', 'Tactile cue'].map((cue) => {
+                        const active = r.cuesUsed.includes(cue);
+                        return (
+                          <button
+                            key={cue}
+                            type="button"
+                            onClick={() => {
+                              const next = active ? r.cuesUsed.filter((c) => c !== cue) : [...r.cuesUsed, cue];
+                              updateRecordedSession(r.id, { cuesUsed: next });
+                            }}
+                            className={`chip !py-1 !px-2.5 text-[11px] ${active ? 'chip-active' : ''}`}
+                          >
+                            {cue}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2">
                     <label className="label">Therapist Observation</label>
                     <input className="input !py-1.5" value={r.observations} onChange={(e) => updateRecordedSession(r.id, { observations: e.target.value })} />
                   </div>
@@ -249,7 +277,18 @@ export default function Progress() {
                   <div className="flex gap-2 flex-wrap">
                     <button onClick={() => copySoap(r)} className="btn-secondary !py-1.5 text-xs">
                       {copiedId === r.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copiedId === r.id ? 'Copied!' : 'Copy'}
+                      {copiedId === r.id ? 'Copied!' : 'Copy SOAP'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        const caregiverText = `Caregiver Home Summary (Demo):\nToday ${r.patientName} practiced "${r.activityTitle}" (${r.independentCorrect}/${r.trials} independent).\nCarryover tip: Practice one step at home with a calm 3–5 second pause before offering a ${r.cuesUsed[0]?.toLowerCase() ?? 'helpful cue'}.`;
+                        navigator.clipboard.writeText(caregiverText).catch(() => {});
+                        setCopiedId(r.id);
+                        setTimeout(() => setCopiedId(null), 1500);
+                      }}
+                      className="btn-secondary !py-1.5 text-xs"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> Copy Caregiver Summary
                     </button>
                     <button
                       onClick={() => {
