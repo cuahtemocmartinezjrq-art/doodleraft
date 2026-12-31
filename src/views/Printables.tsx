@@ -1,447 +1,569 @@
-/* Section 2: Worksheet Library — Superstar Worksheets–inspired 10,000+ Goal-Aligned Library
- * Features:
- *   - Finn the Fox storybook header banner + Favorites filter bookmark
- *   - Custom Editable Name Tracing generator (Superstar Worksheets style)
- *   - Prominent Search bar + OT/SLP/PT/ABA pills + Goal/Theme/Level filters
- *   - 11,500+ indexed worksheets with paginated inline SVG previews
- *   - Checkbox multi-selection, "+ Add to plan", Full-Screen Preview modal, and Batch Print */
+/* Goal-First Activity & Worksheet Library (30 Authored Templates)
+ * Groups variants under one distinct resource card; shows accurate counts of
+ * original templates and available variations separately. */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Search, SlidersHorizontal, Bookmark, Plus, Check, Printer,
-  RefreshCw, X, Heart, Eye, Sparkles, Type,
+  RefreshCw, X, Heart, Eye, AlertCircle, Save,
 } from 'lucide-react';
-import { type DisciplineKey } from '@/lib/worksheets';
+import type { DisciplineKey } from '@/lib/worksheets';
 import {
-  buildWorksheetMatrix,
-  generateCustomNameSheet,
-  type GeneratedWorksheetEntry,
+  ALL_WORKSHEET_TEMPLATES,
+  getTotalVariationCount,
+  type CueingType,
+  type DevelopmentalAbility,
+  type MaterialCategory,
+  type PaperSize,
+  type ResourceFormat,
   type WorksheetLevel,
-  type WorksheetTheme,
+  type WorksheetTemplate,
 } from '@/lib/worksheetGenerator';
 import { useStudio } from '@/lib/store';
+import { useSettings } from '@/lib/settings';
+import { StorybookCharacter } from '@/components/StorybookArt';
 
 const DISCIPLINES: (DisciplineKey | 'All')[] = ['All', 'OT', 'SLP', 'PT', 'ABA'];
-const THEMES: (WorksheetTheme | 'All')[] = ['All', 'River', 'Dinosaurs', 'Ocean', 'Space', 'Garden'];
-const LEVELS: (WorksheetLevel | 'All')[] = ['All', 'Beginner', 'Guided', 'Independent', 'Challenge'];
-const base = import.meta.env.BASE_URL;
-const PAGE_SIZE = 24;
 
 export default function Printables() {
-  const { addActivityToPlan, favoriteIds, toggleFavorite } = useStudio();
-  const catalog = useMemo(() => buildWorksheetMatrix(), []);
+  const { addActivityToPlan, favoriteIds, toggleFavorite, saveWorksheetConfig, recordRecentActivity } = useStudio();
+  const { settings } = useSettings();
+  const templates = ALL_WORKSHEET_TEMPLATES;
+  const totalVariations = useMemo(() => getTotalVariationCount(templates), [templates]);
 
   const [discipline, setDiscipline] = useState<DisciplineKey | 'All'>('All');
-  const [area, setArea] = useState('All');
-  const [themeFilter, setThemeFilter] = useState<WorksheetTheme | 'All'>('All');
-  const [levelFilter, setLevelFilter] = useState<WorksheetLevel | 'All'>('All');
+  const [skillCat, setSkillCat] = useState('All');
+  const [ageFilter, setAgeFilter] = useState<'all' | '3–5' | '5–7' | '7–10' | '10+'>('all');
+  const [abilityFilter, setAbilityFilter] = useState<DevelopmentalAbility | 'all'>('all');
+  const [cueFilter, setCueFilter] = useState<CueingType | 'all'>('all');
+  const [formatFilter, setFormatFilter] = useState<ResourceFormat | 'all'>('all');
+  const [materialFilter, setMaterialFilter] = useState<MaterialCategory | 'all'>('all');
+  const [timeFilter, setTimeFilter] = useState<'all' | 5 | 8 | 10>('all');
   const [onlyFavs, setOnlyFavs] = useState(false);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [query, setQuery] = useState('');
-  const [customName, setCustomName] = useState('Maya');
-  const [pageCount, setPageCount] = useState(PAGE_SIZE);
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    catalog.slice(0, 2).map((c) => c.uid)
-  );
-  const [preview, setPreview] = useState<GeneratedWorksheetEntry | null>(null);
-  const [customPreviewSvg, setCustomPreviewSvg] = useState<string | null>(null);
-  const [seed, setSeed] = useState(0);
+  // Shared configurator options
+  const [level, setLevel] = useState<WorksheetLevel>('standard');
+  const [lang, setLang] = useState<'en' | 'es'>(settings.language);
+  const [paper, setPaper] = useState<PaperSize>('letter');
+  const [inkFriendly, setInkFriendly] = useState(false);
+
+  const [packetIds, setPacketIds] = useState<string[]>(['prewriting-strokes', 'figure-ground']);
+  const [preview, setPreview] = useState<WorksheetTemplate | null>(null);
+  const [variant, setVariant] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [seed, setSeed] = useState(1);
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [savedToast, setSavedToast] = useState(false);
 
-  const areas = useMemo(() => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && preview) setPreview(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [preview]);
+
+  const skillCategories = useMemo(() => {
     const set = new Set<string>();
-    catalog.forEach((w) => {
-      if (discipline === 'All' || w.discipline === discipline) set.add(w.goalArea);
+    templates.forEach((t) => {
+      if (discipline === 'All' || t.discipline === discipline) set.add(t.skillCategory);
     });
     return ['All', ...Array.from(set).sort()];
-  }, [catalog, discipline]);
+  }, [templates, discipline]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return catalog.filter((w) => {
-      if (discipline !== 'All' && w.discipline !== discipline) return false;
-      if (area !== 'All' && w.goalArea !== area) return false;
-      if (themeFilter !== 'All' && w.theme !== themeFilter) return false;
-      if (levelFilter !== 'All' && w.level !== levelFilter) return false;
-      if (onlyFavs && !favoriteIds.includes(`ws:${w.uid}`) && !favoriteIds.includes(`ws:${w.baseId}`)) return false;
+    return templates.filter((t) => {
+      if (discipline !== 'All' && t.discipline !== discipline) return false;
+      if (skillCat !== 'All' && t.skillCategory !== skillCat) return false;
+      if (ageFilter !== 'all' && t.ageRange !== ageFilter) return false;
+      if (abilityFilter !== 'all' && t.developmentalAbility !== abilityFilter) return false;
+      if (cueFilter !== 'all' && t.defaultCueing !== cueFilter) return false;
+      if (formatFilter !== 'all' && t.format !== formatFilter) return false;
+      if (materialFilter !== 'all' && t.materialCategory !== materialFilter) return false;
+      if (timeFilter !== 'all' && t.minutes !== timeFilter) return false;
+      if (onlyFavs && !favoriteIds.includes(`ws:${t.id}`)) return false;
       if (q) {
         return (
-          w.title.toLowerCase().includes(q) ||
-          w.description.toLowerCase().includes(q) ||
-          w.goalArea.toLowerCase().includes(q) ||
-          w.theme.toLowerCase().includes(q)
+          t.title.toLowerCase().includes(q) ||
+          t.titleEs.toLowerCase().includes(q) ||
+          t.functionalGoal.toLowerCase().includes(q) ||
+          t.functionalGoalEs.toLowerCase().includes(q) ||
+          t.skillCategory.toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [catalog, discipline, area, themeFilter, levelFilter, onlyFavs, query, favoriteIds]);
+  }, [templates, discipline, skillCat, ageFilter, abilityFilter, cueFilter, formatFilter, materialFilter, timeFilter, onlyFavs, query, favoriteIds]);
 
-  const visible = useMemo(() => filtered.slice(0, pageCount), [filtered, pageCount]);
-
-  // Generate SVG thumbnails only for visible cards (cached by baseId + variant)
-  const visibleThumbs = useMemo(() => {
-    const cache: Record<string, string> = {};
-    const out: Record<string, string> = {};
-    visible.forEach((w) => {
-      const key = `${w.baseId}:${w.variant}:${w.theme}`;
-      if (!cache[key]) cache[key] = w.generate();
-      out[w.uid] = cache[key];
+  const thumbs = useMemo(() => {
+    const out: Record<string, { svg: string; stimuliCount: number }> = {};
+    filtered.forEach((t) => {
+      out[t.id] = t.render({
+        level,
+        language: lang,
+        variant: t.variants[0].value,
+        paper,
+        inkFriendly,
+        seed: 1,
+      });
     });
     return out;
-  }, [visible]);
+  }, [filtered, level, lang, paper, inkFriendly]);
 
-  const toggleSelect = (uid: string) => {
-    setSelectedIds((prev) => (prev.includes(uid) ? prev.filter((x) => x !== uid) : [...prev, uid]));
+  const clearFilters = () => {
+    setDiscipline('All');
+    setSkillCat('All');
+    setAgeFilter('all');
+    setAbilityFilter('all');
+    setCueFilter('all');
+    setFormatFilter('all');
+    setMaterialFilter('all');
+    setTimeFilter('all');
+    setOnlyFavs(false);
+    setQuery('');
+  };
+
+  const togglePacket = (id: string) => {
+    setPacketIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const printSvgs = (svgs: string[]) => {
     const win = window.open('', '_blank');
     if (!win) return;
+    const sizeCss = paper === 'a4' ? 'A4' : 'letter';
     win.document.write(
-      `<!doctype html><html><head><title>DoodleRaft Printables</title><style>@page{size:letter;margin:0.35in}body{margin:0}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto}svg{width:100%;height:auto;display:block}</style></head><body>${svgs.map((s) => `<div class="pg">${s}</div>`).join('')}</body></html>`
+      `<!doctype html><html><head><title>DoodleRaft Activity Packet</title><style>@page{size:${sizeCss};margin:0.3in}body{margin:0}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto}svg{width:100%;height:auto;max-height:100vh;display:block}</style></head><body>${svgs.map((s) => `<div class="pg">${s}</div>`).join('')}</body></html>`
     );
     win.document.close();
     win.print();
   };
 
-  const openPreview = (ws: GeneratedWorksheetEntry) => {
-    setCustomPreviewSvg(null);
-    setPreview(ws);
+  const openPreview = (tpl: WorksheetTemplate) => {
+    setPreview(tpl);
+    setVariant(tpl.variants[0].value);
+    setShowKey(false);
     setSeed((s) => s + 1);
+    recordRecentActivity(tpl.id);
   };
 
-  const addToPlan = (ws: GeneratedWorksheetEntry) => {
+  const addToPlan = (tpl: WorksheetTemplate) => {
+    const es = lang === 'es';
     addActivityToPlan({
       id: `act-${Date.now().toString(36)}`,
       type: 'worksheet',
-      title: ws.title,
-      titleEs: ws.title,
-      discipline: ws.discipline,
-      goalLabel: ws.goalArea,
-      minutes: ws.minutes || 6,
-      materials: ['Printed sheet', 'crayons or pencils'],
-      instructions: [`Print "${ws.title}" and pair with hands-on practice.`],
-      cueingOptions: ['Visual boundary', 'Model first item'],
-      simplifyTip: 'Fold sheet to reduce visual load.',
-      challengeTip: 'Fade cues and add carrier sentences.',
-      measurableCriteria: `Completes ${ws.title} with clinician-recorded assistance.`,
-      worksheetId: ws.baseId,
+      title: es ? tpl.titleEs : tpl.title,
+      titleEs: tpl.titleEs,
+      discipline: tpl.discipline,
+      goalLabel: es ? tpl.functionalGoalEs : tpl.functionalGoal,
+      minutes: tpl.minutes,
+      materials: es ? tpl.materialsEs : tpl.materials,
+      instructions: [es ? tpl.therapistDirectionsEs : tpl.therapistDirections],
+      cueingOptions: [tpl.defaultCueing, 'Visual guide', 'Model first item'],
+      simplifyTip: es ? tpl.adaptations.simplifyEs : tpl.adaptations.simplify,
+      challengeTip: es ? tpl.adaptations.challengeEs : tpl.adaptations.challenge,
+      measurableCriteria: es ? tpl.measurableTrialEs : tpl.measurableTrial,
+      worksheetId: tpl.id,
     });
-    setAddedId(ws.uid);
+    setAddedId(tpl.id);
     setTimeout(() => setAddedId(null), 1500);
   };
 
-  const previewSvg = useMemo(() => {
-    if (customPreviewSvg) return customPreviewSvg;
-    return preview ? preview.generate() : '';
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preview, customPreviewSvg, seed]);
+  const previewRendered = useMemo(() => {
+    if (!preview) return null;
+    return preview.render({
+      level,
+      language: lang,
+      variant: variant || preview.variants[0].value,
+      paper,
+      inkFriendly,
+      showAnswerKey: showKey,
+      seed,
+    });
+  }, [preview, level, lang, variant, paper, inkFriendly, showKey, seed]);
 
   return (
     <div className="space-y-4 pb-24">
-      {/* Storybook Header Banner */}
-      <section className="relative rounded-[1.75rem] overflow-hidden border-2 border-white shadow-card min-h-[150px] sm:min-h-[180px] flex items-center bg-cream-50">
-        <img
-          src={`${base}art/library-finn-fox.jpg`}
-          alt="Finn the Fox holding a dotted star worksheet"
-          className="absolute inset-0 w-full h-full object-cover object-right"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-ivory via-ivory/90 to-transparent sm:w-3/5" />
-        <div className="relative z-10 p-5 sm:p-7 flex items-start justify-between w-full">
-          <div>
-            <span className="badge bg-mint-200 text-forest-900 mb-2">
-              <Sparkles className="w-3.5 h-3.5" /> {catalog.length.toLocaleString()}+ Goal-Aligned Sheets
-            </span>
-            <h1 className="font-display font-bold text-3xl sm:text-4xl text-forest-700 leading-tight">
-              Worksheet Library
+      {/* Clean Editorial Header */}
+      <section className="rounded-2xl bg-white border border-cream-300 p-5 sm:p-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="hidden sm:block shrink-0">
+            <StorybookCharacter id="finn" size={68} mood="happy" />
+          </div>
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 rounded-lg bg-sage px-2.5 py-0.5 text-xs font-semibold text-forest-700 mb-1.5">
+              {templates.length} original templates · {totalVariations} variations
+            </div>
+            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-forest-700 leading-tight">
+              Activity &amp; Worksheet Library
             </h1>
+            <p className="text-xs sm:text-sm text-forest-400 mt-0.5">
+              Goal-first printable and hybrid resources with EN/ES support, adaptations, and answer keys.
+            </p>
           </div>
-          <button
-            onClick={() => setOnlyFavs((v) => !v)}
-            aria-label="Toggle favorites filter"
-            className={`p-2.5 rounded-2xl border shadow-soft transition ${onlyFavs ? 'bg-forest-700 text-ivory border-forest-700' : 'bg-white/90 text-forest-700 border-cream-300'}`}
-          >
-            <Bookmark className="w-5 h-5" />
-          </button>
         </div>
+        <button
+          onClick={() => setOnlyFavs((v) => !v)}
+          aria-label="Toggle pinned favorites"
+          className={`min-h-[44px] min-w-[44px] p-2.5 rounded-xl border transition shrink-0 ${onlyFavs ? 'bg-forest-700 text-ivory border-forest-700' : 'bg-cream-50 text-forest-700 border-cream-300 hover:bg-cream-200'}`}
+        >
+          <Bookmark className="w-5 h-5" />
+        </button>
       </section>
 
-      {/* Editable Name Tracing Generator (Superstar Worksheets style) */}
-      <section className="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-mint-50 to-cream-50 border-mint-200">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-forest-700 text-ivory grid place-items-center shrink-0">
-            <Type className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="font-display font-bold text-sm sm:text-base text-forest-800">
-              Custom Name Tracing Sheet
-            </h2>
-            <p className="text-xs text-forest-500">Type any child’s name to generate a dotted handwriting sheet.</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            value={customName}
-            onChange={(e) => setCustomName(e.target.value)}
-            placeholder="Child's name"
-            className="input !py-2 !w-36 sm:!w-44 text-sm"
-          />
-          <button
-            onClick={() => {
-              setPreview(null);
-              setCustomPreviewSvg(generateCustomNameSheet(customName));
-            }}
-            className="btn-primary !py-2 !px-4 text-xs shrink-0"
-          >
-            <Eye className="w-3.5 h-3.5" /> Preview Name Sheet
-          </button>
-        </div>
-      </section>
-
-      {/* Prominent Search Bar */}
+      {/* Search Bar (Goal-Aware) */}
       <div className="relative">
-        <Search className="w-4 h-4 text-forest-500 absolute left-4 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-forest-600 absolute left-4 top-1/2 -translate-y-1/2" />
         <input
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPageCount(PAGE_SIZE);
-          }}
-          placeholder="Search 11,500+ worksheets by skill, letter, goal, or theme..."
-          className="input !pl-11 !py-3 rounded-full shadow-soft"
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by functional goal, skill (e.g. grasp, WH questions, coins, AAC)..."
+          aria-label="Search worksheets by goal or skill"
+          className="input !pl-11 !py-3 min-h-[44px] rounded-full shadow-soft"
         />
       </div>
 
-      {/* Discipline Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        {DISCIPLINES.map((d) => (
-          <button
-            key={d}
-            onClick={() => {
-              setDiscipline(d);
-              setArea('All');
-              setPageCount(PAGE_SIZE);
-            }}
-            className={`px-5 py-2 rounded-full text-sm font-extrabold transition shrink-0 ${
-              discipline === d
-                ? 'bg-forest-700 text-ivory shadow-soft'
-                : 'bg-cream-200/80 text-forest-700 hover:bg-sage'
-            }`}
-          >
-            {d}
-          </button>
-        ))}
-      </div>
-
-      {/* Active Filter Chips + Filter Toggle */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap">
-          {area !== 'All' && (
-            <button onClick={() => setArea('All')} className="badge bg-sage text-forest-700 py-1.5 px-3 text-xs">
-              {area} <X className="w-3 h-3" />
+      {/* Discipline Pills + Quick Level/Paper/Ink Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          {DISCIPLINES.map((d) => (
+            <button
+              key={d}
+              onClick={() => {
+                setDiscipline(d);
+                setSkillCat('All');
+              }}
+              className={`min-h-[44px] px-5 py-2 rounded-full text-sm font-extrabold transition shrink-0 ${
+                discipline === d
+                  ? 'bg-forest-700 text-ivory shadow-soft'
+                  : 'bg-cream-200/90 text-forest-800 hover:bg-sage'
+              }`}
+            >
+              {d}
             </button>
-          )}
-          {themeFilter !== 'All' && (
-            <button onClick={() => setThemeFilter('All')} className="badge bg-sage text-forest-700 py-1.5 px-3 text-xs">
-              {themeFilter} <X className="w-3 h-3" />
-            </button>
-          )}
-          {levelFilter !== 'All' && (
-            <button onClick={() => setLevelFilter('All')} className="badge bg-sage text-forest-700 py-1.5 px-3 text-xs">
-              {levelFilter} <X className="w-3 h-3" />
-            </button>
-          )}
-          {onlyFavs && (
-            <button onClick={() => setOnlyFavs(false)} className="badge bg-sage text-forest-700 py-1.5 px-3 text-xs">
-              Favorites <X className="w-3 h-3" />
-            </button>
-          )}
-          <span className="font-display font-bold text-lg text-forest-700">
-            {filtered.length.toLocaleString()} worksheets
-          </span>
+          ))}
         </div>
 
-        <button
-          onClick={() => setShowMoreFilters((v) => !v)}
-          className="btn-secondary !py-1.5 !px-3.5 text-xs"
-          aria-label="More filters"
-        >
-          <SlidersHorizontal className="w-4 h-4" /> Filters
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <select
+            value={level}
+            onChange={(e) => setLevel(e.target.value as WorksheetLevel)}
+            aria-label="Difficulty level"
+            className="input !w-auto !py-2 min-h-[44px] text-xs font-bold"
+          >
+            <option value="beginner">Level: Beginner</option>
+            <option value="standard">Level: Standard</option>
+            <option value="challenge">Level: Challenge</option>
+          </select>
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value as 'en' | 'es')}
+            aria-label="Worksheet language"
+            className="input !w-auto !py-2 min-h-[44px] text-xs font-bold"
+          >
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+          <button
+            onClick={() => setShowMoreFilters((v) => !v)}
+            className="btn-secondary !py-2 !px-3.5 min-h-[44px] text-xs"
+          >
+            <SlidersHorizontal className="w-4 h-4" /> More Filters
+          </button>
+        </div>
       </div>
 
+      {/* Collapsible Clinical Taxonomy Filters */}
       {showMoreFilters && (
-        <div className="card p-4 grid sm:grid-cols-3 gap-3 text-xs">
+        <div className="card p-4 grid sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
           <div>
-            <label className="label">Therapeutic Goal</label>
-            <select value={area} onChange={(e) => { setArea(e.target.value); setPageCount(PAGE_SIZE); }} className="input !py-1.5">
-              {areas.map((a) => <option key={a} value={a}>{a === 'All' ? 'All Goals' : a}</option>)}
+            <label className="label">Skill Category</label>
+            <select value={skillCat} onChange={(e) => setSkillCat(e.target.value)} className="input !py-2 min-h-[44px]">
+              {skillCategories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All Skills' : c}</option>)}
             </select>
           </div>
           <div>
-            <label className="label">Theme</label>
-            <select value={themeFilter} onChange={(e) => { setThemeFilter(e.target.value as WorksheetTheme | 'All'); setPageCount(PAGE_SIZE); }} className="input !py-1.5">
-              {THEMES.map((t) => <option key={t} value={t}>{t === 'All' ? 'All Themes' : t}</option>)}
+            <label className="label">Age Range</label>
+            <select value={ageFilter} onChange={(e) => setAgeFilter(e.target.value as typeof ageFilter)} className="input !py-2 min-h-[44px]">
+              <option value="all">All Ages</option>
+              <option value="3–5">3–5 years</option>
+              <option value="5–7">5–7 years</option>
+              <option value="7–10">7–10 years</option>
+              <option value="10+">10+ years</option>
             </select>
           </div>
           <div>
-            <label className="label">Scaffolding Level</label>
-            <select value={levelFilter} onChange={(e) => { setLevelFilter(e.target.value as WorksheetLevel | 'All'); setPageCount(PAGE_SIZE); }} className="input !py-1.5">
-              {LEVELS.map((l) => <option key={l} value={l}>{l === 'All' ? 'All Levels' : l}</option>)}
+            <label className="label">Developmental Ability</label>
+            <select value={abilityFilter} onChange={(e) => setAbilityFilter(e.target.value as typeof abilityFilter)} className="input !py-2 min-h-[44px]">
+              <option value="all">All Abilities</option>
+              <option value="early">Early / Emerging</option>
+              <option value="developing">Developing</option>
+              <option value="independent">Independent</option>
             </select>
+          </div>
+          <div>
+            <label className="label">Cueing</label>
+            <select value={cueFilter} onChange={(e) => setCueFilter(e.target.value as typeof cueFilter)} className="input !py-2 min-h-[44px]">
+              <option value="all">Any Cueing</option>
+              <option value="independent">Independent</option>
+              <option value="visual">Visual</option>
+              <option value="verbal">Verbal</option>
+              <option value="model">Model</option>
+            </select>
+          </div>
+          <div>
+            <label className="label">Materials &amp; Time</label>
+            <select value={materialFilter} onChange={(e) => setMaterialFilter(e.target.value as typeof materialFilter)} className="input !py-2 min-h-[44px]">
+              <option value="all">Any Materials</option>
+              <option value="pencil-paper">Pencil &amp; Paper</option>
+              <option value="crayons">Crayons</option>
+              <option value="scissors-glue">Scissors &amp; Glue</option>
+              <option value="no-supplies">No Supplies</option>
+            </select>
+          </div>
+          <div>
+            <label className="label">Format</label>
+            <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value as typeof formatFilter)} className="input !py-2 min-h-[44px]">
+              <option value="all">All Formats</option>
+              <option value="print">Print</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="digital">Digital</option>
+            </select>
+          </div>
+          <div className="sm:col-span-3 lg:col-span-6 flex flex-wrap items-center gap-4 pt-1 border-t border-cream-200">
+            <label className="inline-flex items-center gap-2 font-bold text-forest-700 cursor-pointer min-h-[44px]">
+              <input type="checkbox" checked={inkFriendly} onChange={(e) => setInkFriendly(e.target.checked)} className="w-4 h-4 accent-forest-700" />
+              Ink-friendly print mode
+            </label>
+            <div className="inline-flex items-center gap-2">
+              <span className="font-bold text-forest-700">Paper:</span>
+              <button onClick={() => setPaper('letter')} className={`chip min-h-[44px] ${paper === 'letter' ? 'chip-active' : ''}`}>US Letter</button>
+              <button onClick={() => setPaper('a4')} className={`chip min-h-[44px] ${paper === 'a4' ? 'chip-active' : ''}`}>A4</button>
+            </div>
+            <button onClick={clearFilters} className="text-xs font-extrabold text-forest-700 underline ml-auto min-h-[44px] px-2">
+              Reset filters
+            </button>
           </div>
         </div>
       )}
 
-      {/* Paginated Worksheet Cards */}
-      <div className="space-y-3">
-        {visible.map((ws) => {
-          const checked = selectedIds.includes(ws.uid);
-          const fav = favoriteIds.includes(`ws:${ws.uid}`) || favoriteIds.includes(`ws:${ws.baseId}`);
-          const added = addedId === ws.uid;
-          return (
-            <div key={ws.uid} className="card p-3 sm:p-4 flex items-center gap-3 hover:border-forest-300 transition">
-              <button
-                onClick={() => toggleSelect(ws.uid)}
-                aria-label={`Select ${ws.title}`}
-                className={`w-6 h-6 rounded-lg border-2 grid place-items-center shrink-0 transition ${
-                  checked ? 'bg-forest-700 border-forest-700 text-ivory' : 'border-cream-300 bg-white'
-                }`}
-              >
-                {checked && <Check className="w-4 h-4" />}
-              </button>
+      {/* Accurate Template Count */}
+      <div className="flex items-center justify-between text-sm font-bold text-forest-700">
+        <span>Showing {filtered.length} of {templates.length} original templates ({level} level)</span>
+      </div>
 
-              <button
-                onClick={() => openPreview(ws)}
-                className="w-28 sm:w-36 aspect-[4/3] rounded-2xl border border-cream-300 bg-white overflow-hidden shrink-0 relative group"
-                title={`Preview ${ws.title}`}
-              >
-                <div
-                  className="w-full h-full pointer-events-none scale-[1.08] origin-top"
-                  dangerouslySetInnerHTML={{ __html: visibleThumbs[ws.uid] ?? '' }}
-                />
-                <span className="absolute inset-0 bg-forest-900/0 group-hover:bg-forest-900/15 grid place-items-center transition">
-                  <Eye className="w-5 h-5 text-forest-700 opacity-0 group-hover:opacity-100 bg-white/90 rounded-full p-1" />
-                </span>
-              </button>
-
-              <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-                      <span className="badge bg-mint-100 text-forest-800 !py-0.5 !px-2 text-[10px]">{ws.discipline}</span>
-                      <span className="badge bg-cream-100 text-forest-600 !py-0.5 !px-2 text-[10px]">{ws.goalArea}</span>
-                    </div>
-                    <h3 className="font-display font-bold text-base sm:text-lg text-forest-700 leading-tight">
-                      {ws.title}
-                    </h3>
-                    <p className="text-xs font-semibold text-forest-500 line-clamp-1">
-                      {ws.description}
-                    </p>
-                  </div>
+      {/* Contextual Empty State */}
+      {filtered.length === 0 ? (
+        <div className="card p-8 text-center space-y-3">
+          <p className="font-display font-bold text-lg text-forest-800">No templates match those filters</p>
+          <p className="text-sm text-forest-600">Try clearing a filter or searching by a broader skill like “visual”, “language”, or “routine”.</p>
+          <button onClick={clearFilters} className="btn-primary min-h-[44px]">Clear all filters</button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
+          {filtered.map((tpl) => {
+            const checked = packetIds.includes(tpl.id);
+            const fav = favoriteIds.includes(`ws:${tpl.id}`);
+            const added = addedId === tpl.id;
+            const rendered = thumbs[tpl.id];
+            const es = lang === 'es';
+            return (
+              <div key={tpl.id} className="card p-3 sm:p-4 flex gap-3 min-w-0 overflow-hidden hover:border-forest-400 transition">
+                <div className="flex flex-col items-center gap-2 shrink-0">
                   <button
-                    onClick={() => toggleFavorite(`ws:${ws.uid}`)}
-                    aria-label="Favorite worksheet"
-                    className="p-1.5 rounded-full hover:bg-cream-100 shrink-0"
+                    onClick={() => togglePacket(tpl.id)}
+                    aria-label={`Include ${tpl.title} in print packet`}
+                    className={`w-11 h-11 rounded-xl border-2 grid place-items-center transition ${
+                      checked ? 'bg-forest-700 border-forest-700 text-ivory' : 'border-cream-300 bg-white text-forest-700'
+                    }`}
                   >
-                    <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-400'}`} />
+                    {checked ? <Check className="w-5 h-5" /> : <Plus className="w-4 h-4 opacity-40" />}
+                  </button>
+                  <button
+                    onClick={() => openPreview(tpl)}
+                    className="w-24 sm:w-28 aspect-[3/4] rounded-xl border border-cream-300 bg-white overflow-hidden relative group"
+                    aria-label={`Preview ${tpl.title}`}
+                  >
+                    <div
+                      className="w-full h-full pointer-events-none"
+                      dangerouslySetInnerHTML={{ __html: rendered?.svg ?? '' }}
+                    />
+                    <span className="absolute inset-0 bg-forest-900/0 group-hover:bg-forest-900/15 grid place-items-center transition">
+                      <Eye className="w-5 h-5 text-forest-800 opacity-0 group-hover:opacity-100 bg-white/95 rounded-full p-1" />
+                    </span>
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    onClick={() => addToPlan(ws)}
-                    className="btn-primary !py-1.5 !px-3.5 text-xs"
-                  >
-                    {added ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                    {added ? 'Added' : 'Add to plan'}
-                  </button>
-                  <button onClick={() => openPreview(ws)} className="btn-secondary !py-1.5 !px-3 text-xs">
-                    Preview
-                  </button>
+                <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        <span className="badge bg-sage text-forest-800 text-[11px]">{tpl.discipline} · {tpl.skillCategory}</span>
+                        <span className="badge bg-cream-100 text-forest-700 text-[11px]">{tpl.variants.length} variants · {rendered?.stimuliCount} items</span>
+                      </div>
+                      <button
+                        onClick={() => toggleFavorite(`ws:${tpl.id}`)}
+                        aria-label={`Favorite ${tpl.title}`}
+                        className="min-h-[44px] min-w-[44px] grid place-items-center rounded-full hover:bg-cream-100 -mt-2 -mr-2"
+                      >
+                        <Heart className={`w-4 h-4 ${fav ? 'fill-coral-500 text-coral-500' : 'text-forest-500'}`} />
+                      </button>
+                    </div>
+                    <h2 className="font-display font-bold text-base sm:text-lg text-forest-800 leading-snug">
+                      {es ? tpl.titleEs : tpl.title}
+                    </h2>
+                    <p className="text-xs font-semibold text-forest-600">
+                      {es ? tpl.functionalGoalEs : tpl.functionalGoal}
+                    </p>
+                    {tpl.physicalObservationOnly && (
+                      <div className="inline-flex items-center gap-1 text-[11px] font-bold text-forest-700 bg-honey-100 px-2.5 py-1 rounded-lg">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        {es ? 'Requiere observación física del terapeuta' : 'Requires therapist physical observation'}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap pt-1">
+                    <button onClick={() => addToPlan(tpl)} className="btn-primary !py-2 !px-3.5 min-h-[44px] text-xs">
+                      {added ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                      {added ? 'Added' : 'Add to session'}
+                    </button>
+                    <button onClick={() => openPreview(tpl)} className="btn-secondary !py-2 !px-3.5 min-h-[44px] text-xs">
+                      Configure &amp; Preview
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {visible.length < filtered.length && (
-        <div className="text-center pt-2">
-          <button
-            onClick={() => setPageCount((c) => c + PAGE_SIZE)}
-            className="btn-secondary px-8"
-          >
-            Show {Math.min(PAGE_SIZE, filtered.length - visible.length)} more ({(filtered.length - visible.length).toLocaleString()} remaining)
-          </button>
+            );
+          })}
         </div>
       )}
 
-      {/* Sticky Batch Print Bar */}
-      {selectedIds.length > 0 && (
-        <div className="fixed bottom-20 lg:bottom-6 inset-x-4 lg:left-72 lg:right-8 z-20 max-w-2xl mx-auto">
+      {/* Sticky Packet Print Bar */}
+      {packetIds.length > 0 && (
+        <div className="fixed bottom-20 lg:bottom-6 inset-x-4 lg:left-64 lg:right-8 z-20 max-w-xl mx-auto">
           <button
             onClick={() =>
               printSvgs(
-                selectedIds
-                  .map((id) => catalog.find((w) => w.uid === id))
-                  .filter((w): w is GeneratedWorksheetEntry => Boolean(w))
-                  .map((ws) => ws.generate())
+                packetIds
+                  .map((id) => templates.find((t) => t.id === id))
+                  .filter((t): t is WorksheetTemplate => Boolean(t))
+                  .map((t) => t.render({ level, language: lang, variant: t.variants[0].value, paper, inkFriendly }).svg)
               )
             }
-            className="btn-primary w-full py-3.5 text-sm shadow-float"
+            className="btn-primary w-full py-3.5 min-h-[48px] text-sm shadow-float"
           >
-            <Printer className="w-4 h-4" /> Print selected ({selectedIds.length})
+            <Printer className="w-4 h-4" /> Print Packet ({packetIds.length} {packetIds.length === 1 ? 'page' : 'pages'} · {paper.toUpperCase()})
           </button>
         </div>
       )}
 
-      {/* Full-Screen Viewport-Portaled Preview Modal */}
-      {(preview || customPreviewSvg) && createPortal(
+      {/* Full-Screen Configurator & Preview Modal */}
+      {preview && previewRendered && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-forest-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
-          onClick={() => {
-            setPreview(null);
-            setCustomPreviewSvg(null);
-          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Configure ${preview.title}`}
+          className="fixed inset-0 z-50 bg-forest-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          onClick={() => setPreview(null)}
         >
-          <div className="card w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-float" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-cream-200 bg-white">
+          <div className="card w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-float" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-cream-200 bg-white">
               <div className="min-w-0 pr-2">
-                <h3 className="font-display font-bold text-lg text-forest-700 truncate">
-                  {preview ? preview.title : `Custom Name Tracing: ${customName || 'Maya'}`}
+                <h3 className="font-display font-bold text-lg text-forest-800 truncate">
+                  {lang === 'es' ? preview.titleEs : preview.title}
                 </h3>
-                <p className="text-xs text-forest-500 truncate">
-                  {preview ? preview.description : 'Dotted letter formation practice tailored for your learner.'}
+                <p className="text-xs font-semibold text-forest-600 truncate">
+                  {lang === 'es' ? preview.functionalGoalEs : preview.functionalGoal}
                 </p>
               </div>
-              <button
-                onClick={() => {
-                  setPreview(null);
-                  setCustomPreviewSvg(null);
-                }}
-                className="p-2 rounded-xl hover:bg-cream-200 shrink-0"
-                aria-label="Close preview"
-              >
+              <button onClick={() => setPreview(null)} className="min-h-[44px] min-w-[44px] grid place-items-center rounded-xl hover:bg-cream-200" aria-label="Close preview">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-3 sm:p-4 flex items-center justify-between gap-2 flex-wrap bg-cream-50 border-b border-cream-200">
-              {preview ? (
-                <button onClick={() => setSeed((s) => s + 1)} className="btn-secondary !py-1.5 text-xs">
-                  <RefreshCw className="w-3.5 h-3.5" /> New Version
+
+            <div className="p-3.5 bg-cream-50 border-b border-cream-200 flex flex-wrap items-center gap-2 justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={variant} onChange={(e) => setVariant(e.target.value)} aria-label="Variant" className="input !w-auto !py-2 min-h-[44px] text-xs font-bold">
+                  {preview.variants.map((v) => <option key={v.value} value={v.value}>{lang === 'es' ? v.labelEs : v.label}</option>)}
+                </select>
+                <select value={level} onChange={(e) => setLevel(e.target.value as WorksheetLevel)} aria-label="Difficulty" className="input !w-auto !py-2 min-h-[44px] text-xs font-bold">
+                  <option value="beginner">Beginner</option>
+                  <option value="standard">Standard</option>
+                  <option value="challenge">Challenge</option>
+                </select>
+                <button onClick={() => setSeed((s) => s + 1)} className="btn-secondary !py-2 min-h-[44px] text-xs">
+                  <RefreshCw className="w-3.5 h-3.5" /> Regenerate
                 </button>
-              ) : (
-                <span className="text-xs font-bold text-forest-600">US Letter · Print-Ready</span>
-              )}
-              <button onClick={() => printSvgs([previewSvg])} className="btn-primary !py-1.5 text-xs">
-                <Printer className="w-3.5 h-3.5" /> Print PDF
-              </button>
+                {preview.hasAnswerKey && (
+                  <button onClick={() => setShowKey((v) => !v)} className={`btn-secondary !py-2 min-h-[44px] text-xs ${showKey ? '!bg-sage !border-forest-600' : ''}`}>
+                    {showKey ? 'Hide Answer Key' : 'Answer Key'}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    saveWorksheetConfig({ templateId: preview.id, title: preview.title, level, language: lang, variant });
+                    setSavedToast(true);
+                    setTimeout(() => setSavedToast(false), 1500);
+                  }}
+                  className="btn-secondary !py-2 min-h-[44px] text-xs"
+                >
+                  <Save className="w-3.5 h-3.5" /> {savedToast ? 'Saved!' : 'Save'}
+                </button>
+                <button onClick={() => addToPlan(preview)} className="btn-mint !py-2 min-h-[44px] text-xs">
+                  <Plus className="w-3.5 h-3.5" /> Add to Session
+                </button>
+                <button
+                  onClick={() => printSvgs([showKey && previewRendered.answerKeySvg ? previewRendered.answerKeySvg : previewRendered.svg])}
+                  className="btn-primary !py-2 min-h-[44px] text-xs"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Print ({paper.toUpperCase()})
+                </button>
+              </div>
             </div>
-            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-cream-100 flex justify-center items-start">
-              <div className="w-full max-w-lg shadow-card bg-white rounded-xl overflow-hidden" dangerouslySetInnerHTML={{ __html: previewSvg }} />
+
+            <div className="flex-1 overflow-auto grid md:grid-cols-5 bg-cream-100">
+              <div className="md:col-span-3 p-4 flex justify-center items-start">
+                <div
+                  className="w-full max-w-md shadow-card bg-white rounded-xl overflow-hidden"
+                  dangerouslySetInnerHTML={{
+                    __html: showKey && previewRendered.answerKeySvg ? previewRendered.answerKeySvg : previewRendered.svg,
+                  }}
+                />
+              </div>
+              <div className="md:col-span-2 p-4 sm:p-5 bg-white border-t md:border-t-0 md:border-l border-cream-200 space-y-3 text-xs">
+                <div>
+                  <div className="label">Therapist Directions</div>
+                  <p className="text-forest-700 font-semibold">{lang === 'es' ? preview.therapistDirectionsEs : preview.therapistDirections}</p>
+                </div>
+                <div>
+                  <div className="label">Child Instructions</div>
+                  <p className="text-forest-700 font-semibold">{lang === 'es' ? preview.childInstructionsEs : preview.childInstructions}</p>
+                </div>
+                <div>
+                  <div className="label">Materials &amp; Time</div>
+                  <p className="text-forest-700 font-semibold">{(lang === 'es' ? preview.materialsEs : preview.materials).join(', ')} · {preview.minutes} min</p>
+                </div>
+                <div>
+                  <div className="label">Adaptations</div>
+                  <p className="text-forest-700"><b>Simplify:</b> {lang === 'es' ? preview.adaptations.simplifyEs : preview.adaptations.simplify}</p>
+                  <p className="text-forest-700 mt-1"><b>Challenge:</b> {lang === 'es' ? preview.adaptations.challengeEs : preview.adaptations.challenge}</p>
+                </div>
+                <div>
+                  <div className="label">Measurable Trial</div>
+                  <p className="text-forest-700 font-semibold">{lang === 'es' ? preview.measurableTrialEs : preview.measurableTrial}</p>
+                </div>
+                <div>
+                  <div className="label">Hands-On Alternative</div>
+                  <p className="text-forest-700 font-semibold">{lang === 'es' ? preview.handsOnAlternativeEs : preview.handsOnAlternative}</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>,

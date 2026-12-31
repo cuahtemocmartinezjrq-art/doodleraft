@@ -9,13 +9,12 @@ import { useState } from 'react';
 import { Lock, Play, Star, Volume2, Compass, Pause } from 'lucide-react';
 import { WORLD_LOCATIONS, getCatalogGame } from '@/lib/gameCatalog';
 import { createDefaultGameConfig } from '@/lib/goalToPlay';
-import { CHARACTERS, type CharacterId } from '@/lib/characters';
+import { type CharacterId } from '@/lib/characters';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
 import { speakPrompt } from '@/lib/sound';
 import { BrandMark } from '@/components/Mascots';
-
-const base = import.meta.env.BASE_URL;
+import { StorybookCharacter, WorldScene } from '@/components/StorybookArt';
 
 function characterForItem(title: string, gameId?: string): CharacterId {
   const l = `${title} ${gameId ?? ''}`.toLowerCase();
@@ -62,14 +61,12 @@ export default function ChildMode() {
   };
 
   return (
-    <div className={`min-h-screen relative flex flex-col overflow-hidden bg-forest-800 ${settings.a11y.lowStimulation ? 'low-stim' : ''}`}>
-      {/* Full-bleed vertical watercolor river scene */}
-      <img
-        src={`${base}art/child-river-map.jpg`}
-        alt="Illustrated river adventure world"
-        className="absolute inset-0 w-full h-full object-cover"
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-ivory/80 via-transparent to-ivory/35 pointer-events-none" />
+    <div className={`min-h-screen relative flex flex-col overflow-hidden bg-ivory ${settings.a11y.lowStimulation ? 'low-stim' : ''}`}>
+      {/* Full-bleed layered storybook world scene */}
+      <div className="absolute inset-0">
+        <WorldScene theme={activePatient.preferredTheme === 'garden' ? 'woodland' : activePatient.preferredTheme} />
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-b from-ivory/70 via-transparent to-ivory/35 pointer-events-none" />
 
       {/* Top Bar matching Reference 3 */}
       <header className="relative z-20 max-w-2xl w-full mx-auto px-4 pt-4 flex items-start justify-between gap-3">
@@ -124,7 +121,7 @@ export default function ChildMode() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 my-auto pb-24">
             {WORLD_LOCATIONS.map((loc, idx) => {
               const firstGame = getCatalogGame(loc.gameIds[0]);
-              const char = CHARACTERS[characterForItem(loc.name, firstGame?.id)];
+              const charId = characterForItem(loc.name, firstGame?.id);
               return (
                 <button
                   key={loc.id}
@@ -135,9 +132,9 @@ export default function ChildMode() {
                       returnTo: 'child',
                     });
                   }}
-                  className="bg-ivory/95 rounded-3xl p-3 border-2 border-honey-300 shadow-float flex flex-col items-center gap-2 hover:scale-105 transition"
+                  className="bg-ivory/95 rounded-2xl p-3 border-2 border-honey-300 shadow-float flex flex-col items-center gap-2 hover:scale-105 transition"
                 >
-                  <img src={char.image} alt={loc.name} className="w-16 h-16 rounded-2xl object-cover" />
+                  <StorybookCharacter id={charId} size={64} mood="happy" />
                   <span className="font-display font-bold text-xs text-forest-700 text-center">
                     {idx + 1}. {es ? loc.nameEs : loc.name}
                   </span>
@@ -146,11 +143,10 @@ export default function ChildMode() {
             })}
           </div>
         ) : (
-          /* Dynamic Winding River Stops matching Reference 3 */
+          /* Dynamic Winding River Stops */
           <div className="relative flex-1 flex flex-col justify-evenly gap-5 py-2 pb-24">
             {adventureItems.slice(0, 4).map((item, idx) => {
               const charId = characterForItem(item.title, item.gameConfig?.gameId);
-              const char = CHARACTERS[charId];
               const alignRight = idx % 2 === 1;
               return (
                 <div
@@ -161,8 +157,8 @@ export default function ChildMode() {
                     onClick={() => launchStop(idx)}
                     className="group flex flex-col items-center gap-1.5 focus:outline-none"
                   >
-                    <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 overflow-hidden shadow-float transition group-hover:scale-105 ${item.completed ? 'border-mint-400' : 'border-ivory'}`}>
-                      <img src={char.image} alt={char.name} className="w-full h-full object-cover" />
+                    <div className={`rounded-full border-4 shadow-float transition group-hover:scale-105 ${item.completed ? 'border-teal-500' : 'border-ivory'}`}>
+                      <StorybookCharacter id={charId} size={84} mood={item.completed ? 'cheering' : 'happy'} />
                     </div>
                     <div className="inline-flex items-center gap-2 rounded-full bg-ivory/95 border-2 border-honey-300 px-3.5 py-1.5 shadow-float">
                       <span className="w-6 h-6 rounded-full bg-honey-300 text-forest-800 font-display font-bold text-xs grid place-items-center shrink-0">
@@ -206,7 +202,7 @@ export default function ChildMode() {
       {showBreak && (
         <div className="fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm grid place-items-center p-4" onClick={() => setShowBreak(false)}>
           <div className="card max-w-sm w-full p-6 text-center space-y-4 shadow-float" onClick={(e) => e.stopPropagation()}>
-            <img src={CHARACTERS.benny.image} alt="Benny the Bear" className="w-28 h-28 rounded-3xl mx-auto object-cover border-2 border-sage" />
+            <StorybookCharacter id="benny" size={96} mood="calm" className="mx-auto" />
             <h3 className="font-display font-bold text-2xl text-forest-700">Calm Break with Benny</h3>
             <p className="text-sm text-forest-600">Take 3 slow breaths: smell the flowers, blow out the bubbles. You can return whenever you feel ready.</p>
             <button onClick={() => setShowBreak(false)} className="btn-primary w-full py-3">I’m Ready to Continue</button>

@@ -19,11 +19,12 @@ import MarketGame from '@/components/games/MarketGame';
 import RoutineGame from '@/components/games/RoutineGame';
 import RainbowCoveGame from '@/components/games/RainbowCoveGame';
 import RiverRescueGame from '@/components/games/RiverRescueGame';
+import { KitchenGame, LaundryGame } from '@/components/games/KitchenLaundryGames';
+import { RaftRouteGame, DoodleRaftBuilderGame, TrailBuilderGame } from '@/components/games/BuilderRouteGames';
+import { SafetyTownGame, TreasureSortGame } from '@/components/games/SafetyTreasureGames';
 import {
   MemoryLagoonGame,
-  PatternBuilderGame,
   SocialScenarioGame,
-  SortingGame,
   SpeechSafariGame,
 } from '@/components/games/UniversalEngineGames';
 
@@ -94,18 +95,23 @@ export default function GameHost() {
   };
 
   const renderEngine = () => {
-    switch (entry?.engine) {
+    switch (config.gameId) {
       case 'dress-up': return <DressUpGame key={runKey} {...gameProps} />;
-      case 'market': return <MarketGame key={runKey} {...gameProps} />;
-      case 'routine': return <RoutineGame key={runKey} {...gameProps} />;
-      case 'coloring': return <RainbowCoveGame key={runKey} {...gameProps} />;
+      case 'little-river-market': return <MarketGame key={runKey} {...gameProps} />;
+      case 'morning-routine': return <RoutineGame key={runKey} {...gameProps} />;
+      case 'kitchen': return <KitchenGame key={runKey} {...gameProps} />;
+      case 'laundry': return <LaundryGame key={runKey} {...gameProps} />;
+      case 'rainbow-cove': return <RainbowCoveGame key={runKey} {...gameProps} />;
       case 'river-rescue': return <RiverRescueGame key={runKey} {...gameProps} />;
-      case 'sorting': return <SortingGame key={runKey} {...gameProps} />;
-      case 'social': return <SocialScenarioGame key={runKey} {...gameProps} />;
-      case 'patterns': return <PatternBuilderGame key={runKey} {...gameProps} />;
-      case 'speech': return <SpeechSafariGame key={runKey} {...gameProps} />;
-      case 'memory': return <MemoryLagoonGame key={runKey} {...gameProps} />;
-      default: return <RiverRescueGame key={runKey} {...gameProps} />;
+      case 'treasure-sort': return <TreasureSortGame key={runKey} {...gameProps} />;
+      case 'friendship-island': return <SocialScenarioGame key={runKey} {...gameProps} />;
+      case 'trail-builder': return <TrailBuilderGame key={runKey} {...gameProps} />;
+      case 'safety-town': return <SafetyTownGame key={runKey} {...gameProps} />;
+      case 'speech-safari': return <SpeechSafariGame key={runKey} {...gameProps} />;
+      case 'memory-lagoon': return <MemoryLagoonGame key={runKey} {...gameProps} />;
+      case 'builder': return <DoodleRaftBuilderGame key={runKey} {...gameProps} />;
+      case 'raft-route': return <RaftRouteGame key={runKey} {...gameProps} />;
+      default: return <DressUpGame key={runKey} {...gameProps} />;
     }
   };
 
@@ -154,14 +160,23 @@ export default function GameHost() {
                 setRunKey((k) => k + 1);
                 setSummary(null);
               }}
-              className="p-2 rounded-xl hover:bg-cream-200 text-forest-700"
+              className="p-2 min-h-[44px] min-w-[44px] grid place-items-center rounded-xl hover:bg-cream-200 text-forest-700"
               aria-label="Restart"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
             <button
+              onClick={() => {
+                commitSession(false, 'Skipped or declined by learner/therapist');
+                closeGame();
+              }}
+              className="btn-ghost !px-2.5 !py-1.5 min-h-[44px] text-xs"
+            >
+              {es ? 'Saltar' : 'Skip'}
+            </button>
+            <button
               onClick={() => setShowAdapt((v) => !v)}
-              className={`btn !px-3 !py-1.5 text-xs ${showAdapt ? 'bg-forest-700 text-cream-50' : 'bg-mint-100 text-forest-800 hover:bg-mint-200'}`}
+              className={`btn !px-3 !py-1.5 min-h-[44px] text-xs ${showAdapt ? 'bg-forest-700 text-cream-50' : 'bg-mint-100 text-forest-800 hover:bg-mint-200'}`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{es ? 'Ajustar' : 'Adapt'}</span>
             </button>

@@ -110,6 +110,33 @@
   filter: saturate(0.72);
 }
 
+/* Older-child / adolescent visual theme: calm, modern, non-babyish */
+.older-child {
+  background-color: #F4F6F5;
+  color: #102A25;
+}
+.older-child .card,
+.older-child .card-lift,
+.older-child .card-play {
+  border-radius: 0.875rem !important;
+  border-color: #CBD5D2 !important;
+  box-shadow: 0 2px 8px rgba(16, 42, 37, 0.06) !important;
+}
+.older-child .btn,
+.older-child .btn-primary,
+.older-child .btn-secondary,
+.older-child .btn-mint,
+.older-child .btn-honey {
+  border-radius: 0.625rem !important;
+}
+.older-child .badge {
+  border-radius: 0.5rem !important;
+}
+
+.high-contrast {
+  filter: contrast(1.15);
+}
+
 @layer components {
   .card {
     @apply bg-white rounded-3xl border border-cream-300/90 shadow-soft transition-all duration-200;

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Check, Volume2 } from 'lucide-react';
 import AnimatedCharacter, { type CharacterMood } from '@/components/AnimatedCharacter';
+import { WorldScene } from '@/components/StorybookArt';
 import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
@@ -53,7 +54,6 @@ interface SceneNode {
 
 export default function RiverRescueGame({ config, onTrial, onComplete }: PlayableGameProps) {
   const es = config.language === 'es';
-  const base = import.meta.env.BASE_URL;
   const themeDef = THEME_ITEMS[config.theme] ?? THEME_ITEMS.river;
   const targetCount = config.difficulty === 'easy' ? 3 : config.difficulty === 'challenge' ? 6 : 4;
   const distractorCount = config.visualClutter === 'low' ? 6 : config.visualClutter === 'high' ? 18 : 11;
@@ -110,7 +110,7 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
     if (node.isTarget) {
       playChime('pop', config.soundEnabled);
       triggerMood('cheering', 1100);
-      onTrial('independent', Date.now() - startRef.current);
+      onTrial(config.showHints ? 'prompted' : 'independent', Date.now() - startRef.current, config.showHints ? 'Visual hint' : undefined);
       startRef.current = Date.now();
       const next = [...found, node.id];
       setFound(next);
@@ -176,11 +176,10 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
         </div>
       </div>
 
-      <div className="relative w-full h-[380px] sm:h-[440px] rounded-[2rem] border-4 border-white overflow-hidden shadow-float bg-mint-100">
-        <img
-          src={`${base}art/river-rescue.jpg`}
-          alt="Illustrated river scene"
-          className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none"
+      <div className="relative w-full h-[380px] sm:h-[440px] rounded-[2rem] border-4 border-white overflow-hidden shadow-float bg-ivory">
+        <WorldScene
+          theme={config.theme === 'garden' ? 'woodland' : config.theme}
+          className="absolute inset-0"
         />
         <div className={`absolute inset-0 pointer-events-none ${themeDef.overlay}`} />
 
