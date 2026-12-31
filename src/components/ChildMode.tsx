@@ -15,6 +15,9 @@ import { useSettings } from '@/lib/settings';
 import { speakPrompt } from '@/lib/sound';
 import { BrandMark } from '@/components/Mascots';
 import { StorybookCharacter, WorldScene } from '@/components/StorybookArt';
+import { CharacterPortrait } from '@/components/AnimatedCharacter';
+
+const base = import.meta.env.BASE_URL;
 
 function characterForItem(title: string, gameId?: string): CharacterId {
   const l = `${title} ${gameId ?? ''}`.toLowerCase();
@@ -61,12 +64,17 @@ export default function ChildMode() {
   };
 
   return (
-    <div className={`min-h-screen relative flex flex-col overflow-hidden bg-ivory ${settings.a11y.lowStimulation ? 'low-stim' : ''}`}>
-      {/* Full-bleed layered storybook world scene */}
+    <div className={`min-h-screen relative flex flex-col overflow-hidden bg-forest-800 ${settings.a11y.lowStimulation ? 'low-stim' : ''}`}>
+      {/* Full-bleed sunlit river & woodland cottage watercolor scene */}
       <div className="absolute inset-0">
         <WorldScene theme={activePatient.preferredTheme === 'garden' ? 'woodland' : activePatient.preferredTheme} />
+        <img
+          src={`${base}art/child-river-map.jpg`}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+        />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-ivory/70 via-transparent to-ivory/35 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-ivory/75 via-transparent to-ivory/40 pointer-events-none" />
 
       {/* Top Bar matching Reference 3 */}
       <header className="relative z-20 max-w-2xl w-full mx-auto px-4 pt-4 flex items-start justify-between gap-3">
@@ -132,9 +140,9 @@ export default function ChildMode() {
                       returnTo: 'child',
                     });
                   }}
-                  className="bg-ivory/95 rounded-2xl p-3 border-2 border-honey-300 shadow-float flex flex-col items-center gap-2 hover:scale-105 transition"
+                  className="bg-ivory/95 rounded-2xl p-3 border-2 border-[#FFC438] shadow-float flex flex-col items-center gap-2 hover:scale-105 transition"
                 >
-                  <StorybookCharacter id={charId} size={64} mood="happy" />
+                  <CharacterPortrait id={charId} sizePx={68} />
                   <span className="font-display font-bold text-xs text-forest-700 text-center">
                     {idx + 1}. {es ? loc.nameEs : loc.name}
                   </span>
@@ -143,35 +151,52 @@ export default function ChildMode() {
             })}
           </div>
         ) : (
-          /* Dynamic Winding River Stops */
-          <div className="relative flex-1 flex flex-col justify-evenly gap-5 py-2 pb-24">
-            {adventureItems.slice(0, 4).map((item, idx) => {
-              const charId = characterForItem(item.title, item.gameConfig?.gameId);
-              const alignRight = idx % 2 === 1;
-              return (
-                <div
-                  key={item.id}
-                  className={`flex flex-col ${alignRight ? 'items-end pr-2' : 'items-start pl-2'} relative`}
-                >
-                  <button
-                    onClick={() => launchStop(idx)}
-                    className="group flex flex-col items-center gap-1.5 focus:outline-none"
+          /* Dynamic Winding River Stops reflecting the child's actual session plan */
+          <div className="relative flex-1 flex flex-col justify-evenly gap-4 py-2 pb-28">
+            {adventureItems.length === 0 ? (
+              <div className="card p-6 text-center max-w-sm mx-auto space-y-3">
+                <p className="font-display font-bold text-lg text-forest-700">No activities scheduled yet</p>
+                <button onClick={() => setShowWorlds(true)} className="btn-honey min-h-[44px]">
+                  Explore River Worlds
+                </button>
+              </div>
+            ) : (
+              adventureItems.map((item, idx) => {
+                const charId = characterForItem(item.title, item.gameConfig?.gameId);
+                const alignRight = idx % 2 === 1;
+                const hasNext = idx < adventureItems.length - 1;
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex flex-col ${alignRight ? 'items-end pr-2 sm:pr-6' : 'items-start pl-2 sm:pl-6'} relative`}
                   >
-                    <div className={`rounded-full border-4 shadow-float transition group-hover:scale-105 ${item.completed ? 'border-teal-500' : 'border-ivory'}`}>
-                      <StorybookCharacter id={charId} size={84} mood={item.completed ? 'cheering' : 'happy'} />
-                    </div>
-                    <div className="inline-flex items-center gap-2 rounded-full bg-ivory/95 border-2 border-honey-300 px-3.5 py-1.5 shadow-float">
-                      <span className="w-6 h-6 rounded-full bg-honey-300 text-forest-800 font-display font-bold text-xs grid place-items-center shrink-0">
-                        {item.completed ? '✓' : idx + 1}
-                      </span>
-                      <span className="font-display font-bold text-sm sm:text-base text-forest-700 whitespace-nowrap">
-                        {es ? item.titleEs : item.title}
-                      </span>
-                    </div>
-                  </button>
-                </div>
-              );
-            })}
+                    <button
+                      onClick={() => launchStop(idx)}
+                      className="group flex flex-col items-center gap-1.5 focus:outline-none relative z-10"
+                    >
+                      <div className={`rounded-full p-0.5 shadow-float transition group-hover:scale-105 ${item.completed ? 'bg-teal-500' : 'bg-[#FFC438]'}`}>
+                        <CharacterPortrait id={charId} sizePx={86} mood={item.completed ? 'cheering' : 'happy'} className="border-[3px]" />
+                      </div>
+                      <div className="inline-flex items-center gap-2 rounded-full bg-ivory/95 border-2 border-[#FFC438] px-4 py-1.5 shadow-float">
+                        <span className="w-6 h-6 rounded-full bg-[#FFC438] text-forest-700 font-display font-bold text-xs grid place-items-center shrink-0">
+                          {item.completed ? '✓' : idx + 1}
+                        </span>
+                        <span className="font-display font-bold text-sm sm:text-base text-forest-700 whitespace-nowrap">
+                          {es ? item.titleEs : item.title}
+                        </span>
+                      </div>
+                    </button>
+
+                    {hasNext && (
+                      <div
+                        aria-hidden="true"
+                        className={`w-28 h-6 border-b-[4px] border-dotted border-ivory/90 ${alignRight ? 'mr-12 -rotate-12' : 'ml-12 rotate-12'}`}
+                      />
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
       </main>

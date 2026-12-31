@@ -79,10 +79,24 @@ function Shell() {
     );
   }
 
+  const base = import.meta.env.BASE_URL;
+
   return (
-    <div className={`${rootClass} flex bg-ivory text-forest-800`}>
+    <div className={`${rootClass} flex bg-ivory text-forest-800 relative`}>
+      {/* Shared Illustrated Storybook World Backdrop (soft atmospheric wash) */}
+      {!settings.a11y.ageNeutralTheme && !settings.a11y.lowStimulation && (
+        <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
+          <img
+            src={`${base}art/child-river-map.jpg`}
+            alt=""
+            className="w-full h-full object-cover opacity-[0.11]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-ivory/85 via-ivory/75 to-ivory/90" />
+        </div>
+      )}
+
       {/* Desktop Compact Left Rail */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 border-r border-cream-300/90 bg-white/90 px-4 py-5 justify-between sticky top-0 h-screen">
+      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 border-r border-cream-300/90 bg-ivory/90 backdrop-blur-md px-4 py-5 justify-between sticky top-0 h-screen z-20">
         <div className="space-y-5">
           <button
             onClick={() => setShowLanding(true)}
@@ -155,7 +169,7 @@ function Shell() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col pb-24 lg:pb-6">
+      <div className="flex-1 min-w-0 flex flex-col pb-24 lg:pb-6 relative z-10">
         <header className="lg:hidden sticky top-0 z-30 bg-ivory/95 backdrop-blur border-b border-cream-300/80 px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
           <button
             onClick={() => setShowLanding(true)}

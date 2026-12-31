@@ -139,13 +139,13 @@
 
 @layer components {
   .card {
-    @apply bg-white rounded-3xl border border-cream-300/90 shadow-soft transition-all duration-200;
+    @apply bg-[#FFFDF8]/95 backdrop-blur-sm rounded-3xl border-2 border-white/90 shadow-soft transition-all duration-200;
   }
   .card-lift {
     @apply card hover:-translate-y-0.5 hover:shadow-card hover:border-forest-300;
   }
   .card-play {
-    @apply bg-white rounded-3xl border-2 border-mint-200 shadow-card;
+    @apply bg-[#FFFDF8]/95 backdrop-blur-sm rounded-3xl border-2 border-honey-300/80 shadow-card;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500/50 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.97];
@@ -154,10 +154,10 @@
     @apply btn bg-forest-700 text-ivory hover:bg-forest-500 shadow-soft hover:shadow-card;
   }
   .btn-mint {
-    @apply btn bg-mint-100 text-forest-700 hover:bg-mint-200 shadow-soft font-bold;
+    @apply btn bg-sage text-forest-700 hover:bg-mint-200 shadow-soft font-bold;
   }
   .btn-honey {
-    @apply btn bg-honey-300 text-forest-800 hover:bg-honey-400 shadow-soft font-extrabold;
+    @apply btn bg-[#FFC438] text-forest-700 hover:bg-[#F2C56B] border-2 border-[#E5AE44]/60 shadow-card font-extrabold;
   }
   .btn-secondary {
     @apply btn bg-white text-forest-700 border-2 border-cream-300 hover:bg-cream-50 hover:border-forest-400;

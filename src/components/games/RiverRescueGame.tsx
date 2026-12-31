@@ -181,6 +181,12 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
           theme={config.theme === 'garden' ? 'woodland' : config.theme}
           className="absolute inset-0"
         />
+        <img
+          src="/doodleraft/art/river-rescue.jpg"
+          alt="River Rescue illustrated environment"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-85 pointer-events-none"
+          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+        />
         <div className={`absolute inset-0 pointer-events-none ${themeDef.overlay}`} />
 
         {nodes.map((node) => {
