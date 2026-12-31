@@ -93,6 +93,15 @@ export function GameArt({ id, size = 48, className = '' }: GameArtProps) {
           <path d="M32 30v14M25 37h14" stroke="#FFA94D" strokeWidth="1.8" />
         </svg>
       );
+    case 'yogurt':
+      return (
+        <svg {...props}>
+          <path d="M18 22h28l-4 30H22l-4-30Z" fill="#FFF9EE" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+          <rect x="15" y="16" width="34" height="7" rx="3.5" fill="#91C9B5" stroke={INK} strokeWidth="2.5" />
+          <path d="M21 34h22v7H21z" fill="#ECA99B" opacity="0.7" />
+          <circle cx="32" cy="37.5" r="3" fill="#E84C5C" />
+        </svg>
+      );
 
     /* ─── Clothing Items (Dress-Up) ─── */
     case 'tshirt':

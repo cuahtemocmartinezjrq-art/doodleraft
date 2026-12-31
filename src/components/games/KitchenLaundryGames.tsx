@@ -13,7 +13,7 @@ import type { PlayableGameProps } from '@/components/games/types';
 /* ==================== 1. DOODLERAFT KITCHEN ==================== */
 const RECIPES = {
   easy: { name: 'Berry Bowl', nameEs: 'Tazón de Fresas', items: ['berries', 'apple'] },
-  standard: { name: 'Fruit & Yogurt Snack', nameEs: 'Merienda de Fruta', items: ['berries', 'banana', 'apple'] },
+  standard: { name: 'Fruit & Yogurt Snack', nameEs: 'Merienda de Fruta y Yogur', items: ['yogurt', 'berries', 'banana', 'apple'] },
   challenge: { name: 'River Picnic Salad', nameEs: 'Ensalada del Río', items: ['berries', 'banana', 'apple', 'carrot'] },
 };
 
@@ -29,7 +29,7 @@ export function KitchenGame({ config, onTrial, onComplete }: PlayableGameProps) 
     es ? `¡Preparamos ${recipe.nameEs}! Elige los ingredientes.` : `Let’s make a ${recipe.name}! Pick the ingredients from the shelf.`
   );
 
-  const pantry = ['berries', 'banana', 'apple', 'carrot', 'cheese', 'bread'];
+  const pantry = ['yogurt', 'berries', 'banana', 'apple', 'carrot', 'cheese', 'bread'];
 
   const pickIngredient = (id: string) => {
     if (gathered.includes(id)) return;

@@ -64,8 +64,8 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
 
   useEffect(() => {
     const promptText = es
-      ? `¡Hola! Ayuda a Ollie a vestirse para un ${meta.labelEs}`
-      : `Hi! Help Ollie get dressed for a ${meta.label}`;
+      ? `¡Hola! Ayuda a Daisy a vestirse para un ${meta.labelEs}`
+      : `Hi! Help Daisy get dressed for a ${meta.label}`;
     setSpeech(promptText);
     speakPrompt(promptText, config.language, config.soundEnabled);
     roundStart.current = Date.now();

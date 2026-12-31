@@ -5,24 +5,14 @@
 
 import { useState } from 'react';
 import { Play, Heart, Plus, Search, Compass, Sparkles, Check } from 'lucide-react';
-import { GAME_CATALOG, THEME_META, type MascotId, type ThemeId } from '@/lib/gameCatalog';
+import { GAME_CATALOG, THEME_META, type ThemeId } from '@/lib/gameCatalog';
 import { createDefaultGameConfig, type DifficultyLevel } from '@/lib/goalToPlay';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
-import { CHARACTERS, type CharacterId } from '@/lib/characters';
+import { CHARACTERS } from '@/lib/characters';
+import { getCharacterForGame } from '@/lib/activityRegistry';
 import { StorybookCharacter, WorldScene } from '@/components/StorybookArt';
 import type { Discipline } from '@/lib/types';
-
-function charForGame(id: string, fallback: MascotId): CharacterId {
-  if (id === 'dress-up') return 'daisy';
-  if (id === 'speech-safari' || id === 'raft-route') return 'luna';
-  if (id === 'friendship-island') return 'benny';
-  if (id === 'rainbow-cove' || id === 'builder') return 'finn';
-  if (id === 'little-river-market' || id === 'kitchen' || id === 'treasure-sort' || id === 'memory-lagoon') return 'willow';
-  if (id === 'morning-routine' || id === 'laundry' || id === 'safety-town') return 'toby';
-  if (id === 'river-rescue' || id === 'trail-builder') return 'pip';
-  return fallback;
-}
 
 export default function GameLibrary() {
   const { launchGame, addActivityToPlan, favoriteIds, toggleFavorite, setMode, activePatient } = useStudio();
@@ -141,7 +131,7 @@ export default function GameLibrary() {
         {filtered.map((g) => {
           const fav = favoriteIds.includes(g.id);
           const added = addedId === g.id;
-          const charId = charForGame(g.id, g.mascot);
+          const charId = getCharacterForGame(g.id);
           const artSrc = CHARACTERS[charId]?.image;
           return (
             <div key={g.id} className="card overflow-hidden flex flex-col justify-between hover:border-teal-500 transition">

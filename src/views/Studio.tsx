@@ -15,24 +15,12 @@ import { GAME_CATALOG } from '@/lib/gameCatalog';
 import { ALL_WORKSHEET_TEMPLATES } from '@/lib/worksheetGenerator';
 import { buildPlanFromGuided, createDefaultGameConfig, DEFAULT_GUIDED_INPUT } from '@/lib/goalToPlay';
 import { CharacterPortrait } from '@/components/AnimatedCharacter';
-import type { CharacterId } from '@/lib/characters';
+import { getCharacterForActivity } from '@/lib/activityRegistry';
 
 export type StudioView = 'studio' | 'copilot' | 'games' | 'printables' | 'planner' | 'progress' | 'social' | 'settings';
 
 interface Props {
   goView: (v: StudioView) => void;
-}
-
-function itemCharacter(title: string): CharacterId {
-  const t = title.toLowerCase();
-  if (t.includes('dress') || t.includes('dino')) return 'daisy';
-  if (t.includes('market') || t.includes('money') || t.includes('coin')) return 'willow';
-  if (t.includes('morning') || t.includes('routine') || t.includes('kitchen') || t.includes('laundry')) return 'toby';
-  if (t.includes('rescue') || t.includes('scan') || t.includes('memory')) return 'pip';
-  if (t.includes('rainbow') || t.includes('draw') || t.includes('trace') || t.includes('eight')) return 'finn';
-  if (t.includes('speech') || t.includes('raft') || t.includes('direction')) return 'luna';
-  if (t.includes('friend') || t.includes('calm') || t.includes('emotion')) return 'benny';
-  return 'ollie';
 }
 
 export default function Studio({ goView }: Props) {
@@ -363,7 +351,7 @@ export default function Studio({ goView }: Props) {
                       }`}>
                         {item.completed ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
                       </span>
-                      <CharacterPortrait id={itemCharacter(item.title)} sizePx={48} mood="happy" />
+                      <CharacterPortrait id={getCharacterForActivity(item.title, item.gameConfig?.gameId)} sizePx={48} mood="happy" />
                       <div className="min-w-0 flex-1">
                         <div className="font-bold text-sm text-forest-800 truncate">{item.title}</div>
                         <div className="text-xs font-semibold text-forest-500 truncate">
