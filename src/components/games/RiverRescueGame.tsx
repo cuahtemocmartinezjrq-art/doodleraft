@@ -1,26 +1,50 @@
 /* Flagship Game 5: River Rescue (Visual Scanning & Figure-Ground)
- * Adjustable visual clutter, target size, theme (river, dinosaurs, ocean, space, garden),
- * target count, and optional timer. Never punishes wrong taps. */
+ * Illustrated storybook hidden-object scene with Pip the Frog, custom GameArt vectors,
+ * adjustable visual clutter, target size, theme, and optional timer. */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Check, Volume2 } from 'lucide-react';
-import { PipFrog } from '@/components/Mascots';
+import AnimatedCharacter, { type CharacterMood } from '@/components/AnimatedCharacter';
+import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
 import type { ThemeId } from '@/lib/gameCatalog';
 
-const THEME_ITEMS: Record<ThemeId, { target: { emoji: string; label: string; labelEs: string }; distractors: string[]; bg: string }> = {
-  river: { target: { emoji: '⭐', label: 'Golden Stars', labelEs: 'Estrellas Doradas' }, distractors: ['🍃', '🪨', '🐟', '🌸', '💧', '🍄', '🪵'], bg: 'from-mint-100 via-sky-100 to-cream-100' },
-  dinosaurs: { target: { emoji: '🦕', label: 'Little Dinos', labelEs: 'Dinosaurios' }, distractors: ['🌿', '🪨', '🌋', '🥚', '🦴', '🌴', '🍃'], bg: 'from-mint-100 via-honey-100 to-cream-100' },
-  ocean: { target: { emoji: '🐚', label: 'Magic Shells', labelEs: 'Conchas Mágicas' }, distractors: ['🐠', '🫧', '🦀', '🌿', '⭐', '🪨', '🐙'], bg: 'from-sky-200 via-sky-100 to-mint-100' },
-  space: { target: { emoji: '🚀', label: 'Tiny Rockets', labelEs: 'Cohetes' }, distractors: ['🪐', '🌙', '☄️', '✨', '🌟', '🛸', '💫'], bg: 'from-forest-800 via-forest-700 to-forest-900' },
-  garden: { target: { emoji: '🐞', label: 'Ladybugs', labelEs: 'Catarinas' }, distractors: ['🌻', '🌷', '🍃', '🥕', '🐝', '🌼', '🪨'], bg: 'from-coral-100 via-honey-100 to-mint-100' },
+const THEME_ITEMS: Record<
+  ThemeId,
+  { target: { artId: string; label: string; labelEs: string }; distractors: string[]; overlay: string }
+> = {
+  river: {
+    target: { artId: 'star', label: 'Golden Stars', labelEs: 'Estrellas Doradas' },
+    distractors: ['leaf', 'rock', 'fish', 'flower', 'drop', 'mushroom'],
+    overlay: 'bg-mint-100/20',
+  },
+  dinosaurs: {
+    target: { artId: 'dino', label: 'Little Dinos', labelEs: 'Dinosaurios' },
+    distractors: ['leaf', 'rock', 'mushroom', 'flower', 'star', 'drop'],
+    overlay: 'bg-honey-100/25',
+  },
+  ocean: {
+    target: { artId: 'shell', label: 'Magic Shells', labelEs: 'Conchas Mágicas' },
+    distractors: ['fish', 'drop', 'rock', 'star', 'flower', 'leaf'],
+    overlay: 'bg-sky-200/35',
+  },
+  space: {
+    target: { artId: 'rocket', label: 'Tiny Rockets', labelEs: 'Cohetes' },
+    distractors: ['star', 'rock', 'drop', 'flower', 'fish', 'shell'],
+    overlay: 'bg-forest-900/65',
+  },
+  garden: {
+    target: { artId: 'ladybug', label: 'Ladybugs', labelEs: 'Catarinas' },
+    distractors: ['flower', 'leaf', 'carrot', 'berries', 'mushroom', 'apple'],
+    overlay: 'bg-coral-100/20',
+  },
 };
 
 interface SceneNode {
   id: number;
-  emoji: string;
+  artId: string;
   isTarget: boolean;
   x: number;
   y: number;
@@ -29,9 +53,10 @@ interface SceneNode {
 
 export default function RiverRescueGame({ config, onTrial, onComplete }: PlayableGameProps) {
   const es = config.language === 'es';
+  const base = import.meta.env.BASE_URL;
   const themeDef = THEME_ITEMS[config.theme] ?? THEME_ITEMS.river;
   const targetCount = config.difficulty === 'easy' ? 3 : config.difficulty === 'challenge' ? 6 : 4;
-  const distractorCount = config.visualClutter === 'low' ? 6 : config.visualClutter === 'high' ? 20 : 12;
+  const distractorCount = config.visualClutter === 'low' ? 6 : config.visualClutter === 'high' ? 18 : 11;
 
   const nodes = useMemo<SceneNode[]>(() => {
     const placed: SceneNode[] = [];
@@ -42,27 +67,33 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
       const row = Math.floor(i / 6);
       const jitterX = ((i * 37) % 11) - 5;
       const jitterY = ((i * 29) % 9) - 4;
-      const x = Math.min(91, Math.max(8, 12 + col * 14.5 + jitterX));
-      const y = Math.min(86, Math.max(12, 18 + row * 21 + jitterY));
+      const x = Math.min(90, Math.max(10, 12 + col * 14.5 + jitterX));
+      const y = Math.min(86, Math.max(14, 18 + row * 21 + jitterY));
       placed.push({
         id: i,
-        emoji: isTarget ? themeDef.target.emoji : themeDef.distractors[i % themeDef.distractors.length],
+        artId: isTarget ? themeDef.target.artId : themeDef.distractors[i % themeDef.distractors.length],
         isTarget,
         x,
         y,
-        rotate: isTarget ? 0 : ((i * 23) % 30) - 15,
+        rotate: isTarget ? 0 : ((i * 23) % 28) - 14,
       });
     }
     return placed;
-  }, [targetCount, distractorCount, themeDef.target.emoji, themeDef.distractors]);
+  }, [targetCount, distractorCount, themeDef.target.artId, themeDef.distractors]);
 
   const [found, setFound] = useState<number[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const [burst, setBurst] = useState(false);
+  const [mood, setMood] = useState<CharacterMood>('happy');
   const [speech, setSpeech] = useState(
     es ? `¡Ayúdame a encontrar ${targetCount} ${themeDef.target.labelEs}!` : `Ribbit! Help me spot ${targetCount} ${themeDef.target.label}!`
   );
   const startRef = useRef(Date.now());
+
+  const triggerMood = (nextMood: CharacterMood, ms = 1100) => {
+    setMood(nextMood);
+    window.setTimeout(() => setMood('happy'), ms);
+  };
 
   useEffect(() => {
     speakPrompt(speech, config.language, config.soundEnabled);
@@ -78,6 +109,7 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
     if (found.includes(node.id)) return;
     if (node.isTarget) {
       playChime('pop', config.soundEnabled);
+      triggerMood('cheering', 1100);
       onTrial('independent', Date.now() - startRef.current);
       startRef.current = Date.now();
       const next = [...found, node.id];
@@ -97,53 +129,60 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
       }
     } else {
       playChime('tryAgain', config.soundEnabled);
+      triggerMood('thinking', 900);
       onTrial('incorrect', Date.now() - startRef.current);
       const line = es
-        ? `Sigue buscando ${themeDef.target.emoji}`
-        : pickLine([`Keep scanning for ${themeDef.target.emoji}!`, `Close! Look for ${themeDef.target.emoji}!`]);
+        ? `Sigue buscando ${themeDef.target.labelEs}`
+        : pickLine([`Keep scanning for ${themeDef.target.label}!`, `Close! Look for ${themeDef.target.label}!`]);
       setSpeech(line);
     }
   };
 
-  const darkScene = config.theme === 'space';
-  const sizeClass = config.targetSize === 'large' ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl';
+  const iconSize = config.targetSize === 'large' ? 52 : 42;
 
   return (
     <div className="space-y-4">
       <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
-      <div className="flex items-center justify-between gap-3 flex-wrap bg-white rounded-3xl px-4 py-3 border border-cream-300 shadow-soft">
-        <div className="flex items-center gap-3">
-          <PipFrog size={58} mood={found.length >= targetCount ? 'cheering' : 'happy'} />
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 font-display font-extrabold text-forest-800 text-sm">
+      <div className="flex items-center justify-between gap-3 flex-wrap bg-white rounded-3xl px-4 py-3.5 border-2 border-cream-300 shadow-soft">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <AnimatedCharacter
+            id="pip"
+            size="lg"
+            mood={found.length >= targetCount ? 'cheering' : mood}
+            reduceMotion={config.reduceMotion}
+            onTap={() => speakPrompt(speech, config.language, config.soundEnabled)}
+          />
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 font-display font-extrabold text-forest-800 text-sm sm:text-base">
               <Search className="w-4 h-4 text-mint-600" />
               {es ? `Encuentra ${targetCount} ${themeDef.target.labelEs}` : `Find ${targetCount} ${themeDef.target.label}`}
-              <span className="text-xl">{themeDef.target.emoji}</span>
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-cream-100 border border-cream-300">
+                <GameArt id={themeDef.target.artId} size={24} />
+              </span>
             </div>
-            <SpeechBubble text={speech} />
+            <SpeechBubble speaker="Pip" text={speech} />
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => speakPrompt(speech, config.language, true)} className="btn-secondary !py-1.5 !px-3 text-xs rounded-full" title="Hear Pip">
-            <Volume2 className="w-3.5 h-3.5" />
+          <button onClick={() => speakPrompt(speech, config.language, true)} className="btn-secondary !py-2 !px-3 text-xs rounded-full" title="Hear Pip">
+            <Volume2 className="w-4 h-4" />
           </button>
-          <span className="badge bg-mint-200 text-forest-900 text-xs py-1 px-3">
-            <Check className="w-3.5 h-3.5" /> {found.length}/{targetCount}
+          <span className="badge bg-mint-200 text-forest-900 text-xs sm:text-sm py-1.5 px-3">
+            <Check className="w-4 h-4" /> {found.length}/{targetCount}
           </span>
           {config.showTimer && (
-            <span className="badge bg-cream-200 text-forest-700 tabular-nums py-1 px-3">{elapsed}s</span>
+            <span className="badge bg-cream-200 text-forest-700 tabular-nums py-1.5 px-3">{elapsed}s</span>
           )}
         </div>
       </div>
 
-      <div className={`relative w-full h-[360px] sm:h-[420px] rounded-3xl bg-gradient-to-br ${themeDef.bg} border-2 border-mint-300 overflow-hidden shadow-card`}>
-        {/* Decorative river swoosh */}
-        {!darkScene && (
-          <svg viewBox="0 0 800 400" className="absolute inset-0 w-full h-full pointer-events-none opacity-45">
-            <path d="M-20 310 Q180 230 390 310 T820 270 L820 420 L-20 420 Z" fill="#91C9B5" />
-            <path d="M-20 345 Q200 280 430 345 T820 315 L820 420 L-20 420 Z" fill="#5AAFD6" opacity="0.45" />
-          </svg>
-        )}
+      <div className="relative w-full h-[380px] sm:h-[440px] rounded-[2rem] border-4 border-white overflow-hidden shadow-float bg-mint-100">
+        <img
+          src={`${base}art/river-rescue.jpg`}
+          alt="Illustrated river scene"
+          className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none"
+        />
+        <div className={`absolute inset-0 pointer-events-none ${themeDef.overlay}`} />
 
         {nodes.map((node) => {
           const isFound = found.includes(node.id);
@@ -157,15 +196,15 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
                 top: `${node.y}%`,
                 transform: `translate(-50%, -50%) rotate(${node.rotate}deg)`,
               }}
-              className={`absolute transition-all duration-200 rounded-full p-2 ${sizeClass} ${
+              className={`absolute transition-all duration-200 rounded-full p-2 shadow-soft backdrop-blur-[2px] ${
                 isFound
-                  ? 'scale-125 bg-honey-300/90 ring-4 ring-white shadow-float opacity-85'
+                  ? 'scale-125 bg-honey-300 ring-4 ring-white shadow-float animate-dr-pop'
                   : config.showHints && node.isTarget
-                    ? 'hover:scale-110 ring-2 ring-honey-300/80 bg-white/30'
-                    : 'hover:scale-110'
+                    ? 'bg-white/85 ring-4 ring-honey-300 hover:scale-110'
+                    : 'bg-white/70 hover:bg-white/95 hover:scale-110 active:scale-95'
               }`}
             >
-              {node.emoji}
+              <GameArt id={node.artId} size={iconSize} />
             </button>
           );
         })}

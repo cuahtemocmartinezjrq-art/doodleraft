@@ -16,7 +16,7 @@ import { GAME_CATALOG } from '@/lib/gameCatalog';
 import { buildPlanFromGuided, createDefaultGameConfig, DEFAULT_GUIDED_INPUT } from '@/lib/goalToPlay';
 import { CHARACTERS } from '@/lib/characters';
 
-export type StudioView = 'studio' | 'copilot' | 'games' | 'printables' | 'planner' | 'progress';
+export type StudioView = 'studio' | 'copilot' | 'games' | 'printables' | 'planner' | 'progress' | 'social';
 
 interface Props {
   goView: (v: StudioView) => void;
@@ -178,7 +178,7 @@ export default function Studio({ goView }: Props) {
                 <img
                   src={itemThumb(item.title, item.type)}
                   alt=""
-                  className="w-11 h-11 rounded-2xl object-cover border border-cream-300 shrink-0 shadow-soft"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-white shrink-0 shadow-card"
                 />
                 <div className="min-w-0">
                   <div className="font-extrabold text-sm sm:text-base text-forest-700 truncate flex items-center gap-1.5">
@@ -229,13 +229,16 @@ export default function Studio({ goView }: Props) {
           ))}
         </div>
 
-        {/* Plan with AI + New Session */}
-        <div className="grid grid-cols-2 gap-3 pt-1">
+        {/* Plan with AI + New Session + Social Group Play */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
           <button onClick={() => goView('copilot')} className="btn-secondary py-3 text-sm">
             <Sparkles className="w-4 h-4 text-forest-500" /> Plan with AI
           </button>
           <button onClick={quickNewSession} className="btn-secondary py-3 text-sm">
             <Plus className="w-4 h-4 text-forest-700" /> New session
+          </button>
+          <button onClick={() => goView('social')} className="btn-mint py-3 text-sm col-span-2 sm:col-span-1">
+            <Users className="w-4 h-4 text-forest-700" /> Group Play (2–8 Kids)
           </button>
         </div>
       </section>

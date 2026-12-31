@@ -3,8 +3,9 @@
  * animated shopping basket, tactile coins & bills, coin SFX, and printed receipt! */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ShoppingBasket, Check, RotateCcw, Coins, Volume2 } from 'lucide-react';
-import { WillowDuck } from '@/components/Mascots';
+import { ShoppingBasket, Check, RotateCcw, Coins, Volume2, Sparkles } from 'lucide-react';
+import AnimatedCharacter, { type CharacterMood } from '@/components/AnimatedCharacter';
+import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
@@ -54,10 +55,16 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
   const [basket, setBasket] = useState<string[]>([]);
   const [paidCents, setPaidCents] = useState(0);
   const [burst, setBurst] = useState(false);
+  const [mood, setMood] = useState<CharacterMood>('happy');
   const [speech, setSpeech] = useState(
     es ? '¡Bienvenido al Mercado! Pon los artículos de tu lista en la canasta.' : 'Welcome to Little River Market! Tap items on your list!'
   );
   const startRef = useRef(Date.now());
+
+  const triggerMood = (nextMood: CharacterMood, ms = 1200) => {
+    setMood(nextMood);
+    window.setTimeout(() => setMood('happy'), ms);
+  };
 
   useEffect(() => {
     speakPrompt(speech, config.language, config.soundEnabled);
@@ -88,6 +95,7 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
     const onList = scenario.ids.includes(item.id);
     if (onList) {
       playChime('pop', config.soundEnabled);
+      triggerMood('cheering', 1100);
       onTrial('independent', Date.now() - startRef.current);
       const msg = es
         ? pickLine([`¡Genial! ¡${item.labelEs} en la canasta!`, `¡Qué rico! ${item.labelEs} listo.`])
@@ -95,6 +103,7 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
       setSpeech(msg);
     } else {
       playChime('tryAgain', config.soundEnabled);
+      triggerMood('thinking', 1100);
       onTrial('incorrect', Date.now() - startRef.current);
       setSpeech(
         es
@@ -141,37 +150,57 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
 
   const changeDue = Math.max(0, paidCents - basketTotal);
 
+  const base = import.meta.env.BASE_URL;
+
   return (
     <div className="rounded-[2rem] bg-gradient-to-b from-honey-100 via-cream-50 to-mint-50 border-4 border-white shadow-float overflow-hidden">
       <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
 
-      {/* Cute striped market awning */}
-      <div className="h-6 w-full flex">
-        {Array.from({ length: 12 }).map((_, i) => (
-          <div key={i} className={`flex-1 ${i % 2 === 0 ? 'bg-coral-300' : 'bg-white'}`} />
-        ))}
+      {/* Illustrated market banner + scalloped awning */}
+      <div className="relative h-28 sm:h-36 overflow-hidden">
+        <img
+          src={`${base}art/river-market.jpg`}
+          alt="Little River Market"
+          className="w-full h-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-honey-100/95 via-honey-100/35 to-transparent" />
+        <div className="absolute top-0 inset-x-0 h-5 flex shadow-sm">
+          {Array.from({ length: 14 }).map((_, i) => (
+            <div key={i} className={`flex-1 rounded-b-lg ${i % 2 === 0 ? 'bg-coral-400' : 'bg-ivory'}`} />
+          ))}
+        </div>
       </div>
 
-      <div className="p-5 sm:p-8 space-y-5">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-3">
-            <WillowDuck size={68} mood={step === 'done' ? 'cheering' : 'happy'} />
+      <div className="px-4 pb-6 sm:px-8 sm:pb-8 -mt-12 relative z-10 space-y-5">
+        <div className="flex items-end justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <AnimatedCharacter
+              id="willow"
+              size="lg"
+              mood={step === 'done' ? 'cheering' : mood}
+              reduceMotion={config.reduceMotion}
+              onTap={() => {
+                const line = es ? '¡Cuac! ¡Tú puedes!' : 'Quack! Let’s check our shopping list!';
+                setSpeech(line);
+                speakPrompt(line, config.language, config.soundEnabled);
+              }}
+            />
             <SpeechBubble speaker="Willow" text={speech} />
           </div>
 
           <div className="flex items-center gap-2">
-            <button onClick={() => speakPrompt(speech, config.language, true)} className="btn-secondary !py-1.5 !px-3 text-xs rounded-full">
-              <Volume2 className="w-3.5 h-3.5" />
+            <button onClick={() => speakPrompt(speech, config.language, true)} aria-label="Replay voice" className="btn-secondary !py-2 !px-3 text-xs rounded-full">
+              <Volume2 className="w-4 h-4" />
             </button>
-            <span className={`badge ${overBudget ? 'bg-coral-200 text-coral-700' : 'bg-mint-200 text-forest-900'} text-xs py-1.5 px-3`}>
-              <ShoppingBasket className="w-3.5 h-3.5" /> {fmt(basketTotal)} / {fmt(scenario.budgetCents)}
+            <span className={`badge ${overBudget ? 'bg-coral-200 text-coral-800' : 'bg-mint-200 text-forest-900'} text-xs sm:text-sm py-2 px-3.5 shadow-soft`}>
+              <ShoppingBasket className="w-4 h-4" /> {fmt(basketTotal)} / {fmt(scenario.budgetCents)}
             </span>
           </div>
         </div>
 
         {step === 'shop' && (
           <div className="grid lg:grid-cols-3 gap-5">
-            <div className="bg-white rounded-3xl p-5 border-2 border-cream-300 shadow-soft space-y-3">
+            <div className="bg-white/95 rounded-3xl p-5 border-2 border-cream-300 shadow-soft space-y-3">
               <div className="label !mb-0">{es ? 'Lista de compras' : 'Shopping List'}</div>
               <ul className="space-y-2">
                 {listItems.map((it) => {
@@ -183,8 +212,8 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
                         got ? 'bg-mint-100 border-mint-400 text-forest-800 line-through opacity-85' : 'bg-cream-50 border-cream-200 text-forest-700'
                       }`}
                     >
-                      <span className="flex items-center gap-2">
-                        {got ? <Check className="w-4 h-4 text-mint-600" /> : <span className="text-xl">{it.emoji}</span>}
+                      <span className="flex items-center gap-2.5">
+                        {got ? <Check className="w-4 h-4 text-mint-600" /> : <GameArt id={it.id} size={26} />}
                         {es ? it.labelEs : it.label}
                       </span>
                       <span className="tabular-nums text-xs">{fmt(it.priceCents)}</span>
@@ -214,14 +243,16 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
                     onClick={() => toggleItem(item)}
                     className={`rounded-3xl p-4 border-2 flex flex-col items-center justify-center gap-2 transition-all active:scale-95 ${
                       inBasket
-                        ? 'bg-mint-100 border-mint-500 scale-95'
+                        ? 'bg-mint-100 border-mint-500 scale-95 shadow-inner'
                         : isHint
-                          ? 'bg-white border-honey-400 ring-2 ring-honey-200 shadow-card'
+                          ? 'bg-white border-honey-400 ring-4 ring-honey-200 shadow-card animate-dr-pop'
                           : 'bg-white border-cream-300 hover:border-forest-600 hover:-translate-y-1 shadow-card'
                     }`}
                   >
-                    <span className="text-5xl">{item.emoji}</span>
-                    <span className="text-xs font-extrabold text-forest-800">{es ? item.labelEs : item.label}</span>
+                    <div className={`transition-transform duration-200 ${inBasket ? 'scale-90' : 'group-hover:scale-105'}`}>
+                      <GameArt id={item.id} size={52} />
+                    </div>
+                    <span className="text-sm font-extrabold text-forest-800">{es ? item.labelEs : item.label}</span>
                     <span className="badge bg-cream-100 text-forest-700 tabular-nums">{fmt(item.priceCents)}</span>
                   </button>
                 );
@@ -231,7 +262,7 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
         )}
 
         {step === 'pay' && (
-          <div className="bg-white rounded-3xl p-6 border-2 border-mint-300 shadow-card space-y-5 max-w-xl mx-auto">
+          <div className="bg-white rounded-3xl p-6 border-2 border-mint-300 shadow-card space-y-5 max-w-xl mx-auto animate-dr-pop">
             <div className="text-center">
               <div className="label">{es ? 'Caja registradora' : 'Cash Register'}</div>
               <div className="font-display font-black text-4xl text-forest-800 tabular-nums">{fmt(basketTotal)}</div>
@@ -264,8 +295,10 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
         )}
 
         {step === 'done' && (
-          <div className="bg-white rounded-3xl p-8 border-2 border-mint-300 shadow-card text-center max-w-md mx-auto space-y-4">
-            <div className="text-6xl">🧾✨</div>
+          <div className="bg-white rounded-3xl p-8 border-2 border-mint-300 shadow-card text-center max-w-md mx-auto space-y-4 animate-dr-pop">
+            <div className="w-16 h-16 rounded-full bg-honey-200 text-forest-800 mx-auto flex items-center justify-center shadow-soft">
+              <Sparkles className="w-8 h-8" />
+            </div>
             <h4 className="font-display font-black text-2xl text-forest-800">{es ? '¡Compra completada!' : 'Great shopping!'}</h4>
             <div className="bg-cream-50 rounded-2xl p-4 border border-dashed border-cream-300 text-xs font-mono text-forest-700 space-y-1">
               <div>LITTLE RIVER MARKET RECEIPT</div>

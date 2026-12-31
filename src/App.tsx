@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   LayoutGrid, BookOpen, Gamepad2, BarChart3,
-  Play, Settings as SettingsIcon, X, Sparkles, CalendarCheck,
+  Play, Settings as SettingsIcon, X, Sparkles, CalendarCheck, Users,
 } from 'lucide-react';
 import { SettingsProvider, useSettings, DIFFICULTY_TUNING, type Language, type Difficulty } from '@/lib/settings';
 import { StudioProvider, useStudio } from '@/lib/store';
@@ -14,6 +14,7 @@ import GameLibrary from '@/views/GameLibrary';
 import Printables from '@/views/Printables';
 import Planner from '@/views/Planner';
 import Progress from '@/views/Progress';
+import SocialGroups from '@/views/SocialGroups';
 
 const PRIMARY_NAV: { id: StudioView; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'studio', label: 'Studio', icon: LayoutGrid },
@@ -94,6 +95,15 @@ function Shell() {
                 <CalendarCheck className="w-4 h-4" />
                 <span>Edit Timeline</span>
               </button>
+              <button
+                onClick={() => setView('social')}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-bold transition ${
+                  view === 'social' ? 'bg-sage text-forest-700' : 'text-forest-600 hover:bg-cream-200/60'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>Social & Groups</span>
+              </button>
             </div>
           </nav>
         </div>
@@ -155,6 +165,7 @@ function Shell() {
           {view === 'printables' && <Printables />}
           {view === 'planner' && <Planner goView={setView} />}
           {view === 'progress' && <Progress />}
+          {view === 'social' && <SocialGroups />}
         </main>
       </div>
 

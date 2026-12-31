@@ -8,7 +8,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { Check, Sparkles, Volume2, RotateCw } from 'lucide-react';
-import { MiloDino, OllieOtter, PipFrog, TobyTurtle, WillowDuck } from '@/components/Mascots';
+import AnimatedCharacter from '@/components/AnimatedCharacter';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
@@ -62,7 +62,7 @@ export function SortingGame({ config, onTrial, onComplete }: PlayableGameProps) 
   return (
     <div className="rounded-3xl bg-gradient-to-b from-sky-100 via-cream-50 to-mint-50 p-6 sm:p-8 border-2 border-sky-200 shadow-card text-center space-y-6">
       <div className="flex items-center justify-center gap-3">
-        <WillowDuck size={58} />
+        <AnimatedCharacter id="willow" size="md" mood="happy" reduceMotion={config.reduceMotion} />
         <div className="text-left">
           <h3 className="font-display font-extrabold text-xl text-forest-800">{es ? 'Clasificar Tesoros' : 'Treasure Sort'}</h3>
           <p className="text-xs font-semibold text-forest-500">{idx + 1}/{items.length}</p>
@@ -170,7 +170,12 @@ export function SocialScenarioGame({ config, variant = 'friendship', onTrial, on
   return (
     <div className="rounded-3xl bg-gradient-to-b from-coral-50 via-cream-50 to-honey-50 p-6 sm:p-8 border-2 border-coral-200 shadow-card space-y-6">
       <div className="flex items-center gap-4">
-        {variant === 'safety' ? <TobyTurtle size={64} /> : <OllieOtter size={64} mood="happy" />}
+        <AnimatedCharacter
+          id={variant === 'safety' ? 'toby' : 'benny'}
+          size="md"
+          mood="happy"
+          reduceMotion={config.reduceMotion}
+        />
         <div>
           <h3 className="font-display font-extrabold text-xl text-forest-800">
             {variant === 'safety' ? (es ? 'Ciudad Segura' : 'Safety Town') : (es ? 'Isla Amistad' : 'Friendship Island')}
@@ -258,7 +263,7 @@ export function PatternBuilderGame({ config, variant = 'patterns', onTrial, onCo
   return (
     <div className="rounded-3xl bg-gradient-to-b from-mint-100 via-cream-50 to-honey-50 p-6 sm:p-8 border-2 border-mint-300 shadow-card text-center space-y-6">
       <div className="flex items-center justify-center gap-3">
-        <PipFrog size={58} />
+        <AnimatedCharacter id="pip" size="md" mood="happy" reduceMotion={config.reduceMotion} />
         <div className="text-left">
           <h3 className="font-display font-extrabold text-xl text-forest-800">
             {variant === 'build' ? (es ? 'Taller DoodleRaft' : 'DoodleRaft Builder') : (es ? 'Constructor de Senderos' : 'Trail Builder')}
@@ -329,8 +334,13 @@ export function SpeechSafariGame({ config, variant = 'sound-hunt', onTrial, onCo
       <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
-          {config.theme === 'dinosaurs' ? <MiloDino size={68} mood={burst ? 'cheering' : 'happy'} /> : <PipFrog size={64} mood={burst ? 'cheering' : 'happy'} />}
-          <SpeechBubble speaker={config.theme === 'dinosaurs' ? 'Milo' : 'Pip'} text={speech} />
+          <AnimatedCharacter
+            id={config.theme === 'dinosaurs' ? 'daisy' : 'luna'}
+            size="md"
+            mood={burst ? 'cheering' : 'happy'}
+            reduceMotion={config.reduceMotion}
+          />
+          <SpeechBubble speaker={config.theme === 'dinosaurs' ? 'Daisy' : 'Luna'} text={speech} />
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => speakPrompt(es ? round.promptEs : round.prompt, config.language, true)} className="btn-secondary !py-1.5 !px-3 text-xs rounded-full">

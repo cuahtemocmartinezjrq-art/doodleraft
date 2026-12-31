@@ -13,7 +13,7 @@ import { getCatalogGame } from '@/lib/gameCatalog';
 import { useStudio } from '@/lib/store';
 import type { AdventureGameConfig, DifficultyLevel } from '@/lib/goalToPlay';
 import type { TrialOutcome } from '@/components/games/types';
-import { OllieOtter } from '@/components/Mascots';
+import AnimatedCharacter from '@/components/AnimatedCharacter';
 import DressUpGame from '@/components/games/DressUpGame';
 import MarketGame from '@/components/games/MarketGame';
 import RoutineGame from '@/components/games/RoutineGame';
@@ -260,14 +260,14 @@ export default function GameHost() {
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
         {paused ? (
           <div className="card p-10 text-center max-w-md mx-auto space-y-4">
-            <OllieOtter size={96} mood="calm" className="mx-auto" />
+            <AnimatedCharacter id="ollie" size="xl" mood="calm" reduceMotion={config.reduceMotion} className="mx-auto" />
             <h2 className="font-display font-extrabold text-2xl text-forest-800">{es ? 'Pausa tranquila' : 'Taking a calm break'}</h2>
             <p className="text-sm text-forest-500">{es ? 'Respira hondo cuando estés listo.' : 'Take a slow breath whenever you are ready to continue.'}</p>
             <button onClick={() => setPaused(false)} className="btn-primary px-8">{es ? 'Continuar' : 'Resume Play'}</button>
           </div>
         ) : summary ? (
-          <div className="card-play p-8 sm:p-10 text-center max-w-lg mx-auto space-y-5 animate-pop-in">
-            <OllieOtter size={120} mood="cheering" className="mx-auto" />
+          <div className="card-play p-8 sm:p-10 text-center max-w-lg mx-auto space-y-5 animate-dr-pop">
+            <AnimatedCharacter id="ollie" size="xl" mood="cheering" reduceMotion={config.reduceMotion} className="mx-auto" />
             <div>
               <span className="badge bg-honey-200 text-forest-900 mb-2"><Award className="w-3.5 h-3.5" /> {es ? '¡Logro registrado!' : 'Progress saved!'}</span>
               <h2 className="font-display font-black text-3xl text-forest-800">{es ? '¡Maravilloso!' : 'Way to go, explorer!'}</h2>

@@ -4,7 +4,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Check, Sparkles, Sun, CloudRain, Snowflake, Volume2 } from 'lucide-react';
-import { OllieOtter } from '@/components/Mascots';
+import AnimatedCharacter from '@/components/AnimatedCharacter';
+import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
@@ -164,7 +165,7 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
       </div>
 
       <div className="grid md:grid-cols-2 gap-6 items-center">
-        {/* Ollie interactive drop/tap stage */}
+        {/* Daisy interactive drop/tap stage */}
         <div
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
@@ -173,28 +174,55 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
             const found = ITEMS.find((it) => it.id === id);
             if (found) tryItem(found);
           }}
-          className="flex flex-col items-center justify-center bg-white/85 backdrop-blur rounded-[2rem] p-6 border-2 border-white shadow-card min-h-[320px] gap-3"
+          className="relative overflow-hidden flex flex-col items-center justify-center bg-white/90 backdrop-blur rounded-[2rem] p-6 border-2 border-white shadow-card min-h-[330px] gap-4"
         >
-          <SpeechBubble speaker="Ollie" text={speech} />
-          <OllieOtter
-            size={185}
-            mood={phase === 'fastener' && fastenerDone ? 'cheering' : Object.keys(worn).length > 0 ? 'waving' : 'happy'}
-            animate={!config.reduceMotion}
-            outfit={{
-              hat: (worn.hat as 'none' | 'sunhat' | 'rainhat' | 'beanie') ?? 'none',
-              top: (worn.top as 'none' | 'tshirt' | 'sweater' | 'raincoat' | 'coat') ?? 'none',
-              boots: Boolean(worn.boots),
-              sunglasses: Boolean(worn.sunglasses),
-              backpack: Boolean(worn.backpack),
-              scarf: !worn.top,
-            }}
-          />
-          <div className="flex gap-1.5 flex-wrap justify-center">
+          {/* Subtle animated weather particles */}
+          {!config.reduceMotion && weather === 'rainy' && (
+            <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-40">
+              {[12, 28, 46, 65, 84].map((left, idx) => (
+                <div
+                  key={left}
+                  className="absolute top-0 w-1 h-4 rounded-full bg-sky-400 animate-dr-fall"
+                  style={{ left: `${left}%`, animationDelay: `${idx * 0.35}s` }}
+                />
+              ))}
+            </div>
+          )}
+          {!config.reduceMotion && weather === 'snowy' && (
+            <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-60">
+              {[15, 34, 52, 71, 88].map((left, idx) => (
+                <div
+                  key={left}
+                  className="absolute top-0 w-2.5 h-2.5 rounded-full bg-sky-200 border border-white animate-dr-fall"
+                  style={{ left: `${left}%`, animationDelay: `${idx * 0.42}s` }}
+                />
+              ))}
+            </div>
+          )}
+
+          <SpeechBubble speaker="Daisy" text={speech} />
+
+          <div className="relative flex items-center justify-center">
+            <AnimatedCharacter
+              id="daisy"
+              size="xl"
+              mood={phase === 'fastener' && fastenerDone ? 'cheering' : Object.keys(worn).length > 0 ? 'happy' : 'calm'}
+              reduceMotion={config.reduceMotion}
+              onTap={() => speakPrompt(speech, config.language, config.soundEnabled)}
+            />
+          </div>
+
+          <div className="flex gap-2 flex-wrap justify-center">
             {needed.map((it) => {
               const done = worn[it.slot] === it.id;
               return (
-                <span key={it.id} className={`badge ${done ? 'bg-mint-300 text-forest-900' : 'bg-cream-200 text-forest-500'}`}>
-                  {done && <Check className="w-3 h-3" />}
+                <span
+                  key={it.id}
+                  className={`badge py-1.5 px-3 transition-all ${
+                    done ? 'bg-mint-200 text-forest-900 shadow-soft animate-dr-pop' : 'bg-cream-200 text-forest-500'
+                  }`}
+                >
+                  {done ? <Check className="w-3.5 h-3.5 text-forest-700" /> : <GameArt id={it.id} size={18} />}
                   {es ? it.labelEs : it.label}
                 </span>
               );
@@ -206,7 +234,7 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
         {phase === 'dress' ? (
           <div className="space-y-4">
             <h3 className="font-display font-extrabold text-xl text-forest-800">
-              {es ? 'Toca o arrastra la ropa hacia Ollie:' : 'Tap or drag clothes onto Ollie:'}
+              {es ? 'Toca o arrastra la ropa hacia Daisy:' : 'Tap or drag clothes onto Daisy:'}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {visibleOptions.map((item) => {
@@ -218,17 +246,17 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData('text/plain', item.id)}
                     onClick={() => tryItem(item)}
-                    className={`rounded-3xl p-4 border-2 flex flex-col items-center gap-2 transition-all active:scale-95 ${
-                      config.targetSize === 'large' ? 'min-h-[120px]' : 'min-h-[104px]'
+                    className={`rounded-3xl p-4 border-2 flex flex-col items-center justify-center gap-2 transition-all active:scale-95 ${
+                      config.targetSize === 'large' ? 'min-h-[124px]' : 'min-h-[108px]'
                     } ${
                       isWorn
                         ? 'bg-mint-100 border-mint-400 opacity-65 scale-95'
                         : isHinted
-                          ? 'bg-honey-100 border-honey-400 ring-4 ring-honey-200 animate-bob'
+                          ? 'bg-honey-100 border-honey-400 ring-4 ring-honey-200 shadow-card animate-dr-pop'
                           : 'bg-white border-cream-300 hover:border-forest-600 hover:-translate-y-1 shadow-card'
                     }`}
                   >
-                    <span className="text-4xl">{item.emoji}</span>
+                    <GameArt id={item.id} size={50} />
                     <span className="text-xs font-extrabold text-forest-800 text-center">
                       {es ? item.labelEs : item.label}
                     </span>

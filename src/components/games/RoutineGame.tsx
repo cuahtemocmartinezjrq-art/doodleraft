@@ -4,7 +4,8 @@
 
 import { useRef, useState } from 'react';
 import { Check, ArrowUp, ArrowDown, Sparkles } from 'lucide-react';
-import { TobyTurtle, WillowDuck } from '@/components/Mascots';
+import AnimatedCharacter from '@/components/AnimatedCharacter';
+import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
@@ -13,7 +14,7 @@ interface RoutineStep {
   id: string;
   label: string;
   labelEs: string;
-  emoji: string;
+  artId: string;
 }
 
 const ROUTINE_SETS: Record<string, {
@@ -22,7 +23,7 @@ const ROUTINE_SETS: Record<string, {
   mascot: 'toby' | 'willow';
   actionTitle: string;
   actionTitleEs: string;
-  actionEmoji: string;
+  actionArtId: string;
   steps: RoutineStep[];
 }> = {
   morning: {
@@ -31,13 +32,13 @@ const ROUTINE_SETS: Record<string, {
     mascot: 'toby',
     actionTitle: 'Tap 5 times to brush Toby’s sparkling smile!',
     actionTitleEs: '¡Toca 5 veces para cepillar la sonrisa de Toby!',
-    actionEmoji: '🫧',
+    actionArtId: 'toothbrush',
     steps: [
-      { id: 'wake', label: 'Wake up & stretch', labelEs: 'Despertar y estirarse', emoji: '🌅' },
-      { id: 'brush', label: 'Brush teeth', labelEs: 'Cepillarse los dientes', emoji: '🪥' },
-      { id: 'wash', label: 'Wash hands & face', labelEs: 'Lavarse manos y cara', emoji: '🧼' },
-      { id: 'dress', label: 'Put on clothes', labelEs: 'Ponerse la ropa', emoji: '👕' },
-      { id: 'pack', label: 'Pack backpack', labelEs: 'Preparar mochila', emoji: '🎒' },
+      { id: 'wake', label: 'Wake up & stretch', labelEs: 'Despertar y estirarse', artId: 'sunrise' },
+      { id: 'brush', label: 'Brush teeth', labelEs: 'Cepillarse los dientes', artId: 'toothbrush' },
+      { id: 'wash', label: 'Wash hands & face', labelEs: 'Lavarse manos y cara', artId: 'soap' },
+      { id: 'dress', label: 'Put on clothes', labelEs: 'Ponerse la ropa', artId: 'tshirt' },
+      { id: 'pack', label: 'Pack backpack', labelEs: 'Preparar mochila', artId: 'backpack' },
     ],
   },
   kitchen: {
@@ -46,12 +47,12 @@ const ROUTINE_SETS: Record<string, {
     mascot: 'willow',
     actionTitle: 'Tap 5 times to stir the berry snack bowl!',
     actionTitleEs: '¡Toca 5 veces para mezclar el tazón de fresas!',
-    actionEmoji: '🍓',
+    actionArtId: 'berries',
     steps: [
-      { id: 'hands', label: 'Wash hands first', labelEs: 'Lavar manos primero', emoji: '🧼' },
-      { id: 'gather', label: 'Gather fruit & bowl', labelEs: 'Reunir fruta y tazón', emoji: '🥣' },
-      { id: 'rinse', label: 'Rinse berries', labelEs: 'Enjuagar fresas', emoji: '🍓' },
-      { id: 'mix', label: 'Stir snack together', labelEs: 'Mezclar el bocadillo', emoji: '🥄' },
+      { id: 'hands', label: 'Wash hands first', labelEs: 'Lavar manos primero', artId: 'soap' },
+      { id: 'gather', label: 'Gather fruit & bowl', labelEs: 'Reunir fruta y tazón', artId: 'bowl' },
+      { id: 'rinse', label: 'Rinse berries', labelEs: 'Enjuagar fresas', artId: 'berries' },
+      { id: 'mix', label: 'Stir snack together', labelEs: 'Mezclar el bocadillo', artId: 'apple' },
     ],
   },
   laundry: {
@@ -60,12 +61,12 @@ const ROUTINE_SETS: Record<string, {
     mascot: 'toby',
     actionTitle: 'Tap 5 times to fold the cozy socks!',
     actionTitleEs: '¡Toca 5 veces para doblar los calcetines!',
-    actionEmoji: '🧦',
+    actionArtId: 'sock',
     steps: [
-      { id: 'sort', label: 'Sort lights & darks', labelEs: 'Separar colores', emoji: '🧺' },
-      { id: 'wash', label: 'Wash in machine', labelEs: 'Lavar en lavadora', emoji: '🫧' },
-      { id: 'dry', label: 'Dry clothes', labelEs: 'Secar la ropa', emoji: '💨' },
-      { id: 'fold', label: 'Match socks & fold', labelEs: 'Emparejar y doblar', emoji: '🧦' },
+      { id: 'sort', label: 'Sort lights & darks', labelEs: 'Separar colores', artId: 'tshirt' },
+      { id: 'wash', label: 'Wash in machine', labelEs: 'Lavar en lavadora', artId: 'soap' },
+      { id: 'dry', label: 'Dry clothes', labelEs: 'Secar la ropa', artId: 'sunrise' },
+      { id: 'fold', label: 'Match socks & fold', labelEs: 'Emparejar y doblar', artId: 'sock' },
     ],
   },
 };
@@ -142,8 +143,14 @@ export default function RoutineGame({ config, variant = 'morning', onTrial, onCo
   return (
     <div className="rounded-[2rem] bg-gradient-to-b from-mint-50 via-cream-50 to-honey-50 p-5 sm:p-8 border-4 border-white shadow-float">
       <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
-      <div className="flex items-center gap-4 mb-5 flex-wrap">
-        {def.mascot === 'toby' ? <TobyTurtle size={72} mood={taps >= 5 ? 'cheering' : 'happy'} /> : <WillowDuck size={72} mood={taps >= 5 ? 'cheering' : 'happy'} />}
+      <div className="flex items-center gap-4 mb-6 flex-wrap">
+        <AnimatedCharacter
+          id={def.mascot}
+          size="lg"
+          mood={taps >= 5 || phase === 'action' ? 'cheering' : 'happy'}
+          reduceMotion={config.reduceMotion}
+          onTap={() => speakPrompt(speech, config.language, config.soundEnabled)}
+        />
         <SpeechBubble speaker={def.mascot === 'toby' ? 'Toby' : 'Willow'} text={speech} />
       </div>
 
@@ -162,7 +169,9 @@ export default function RoutineGame({ config, variant = 'morning', onTrial, onCo
                   <span className="w-9 h-9 rounded-full bg-forest-700 text-cream-50 font-display font-extrabold text-sm grid place-items-center shrink-0">
                     {i + 1}
                   </span>
-                  <span className="text-3xl">{step.emoji}</span>
+                  <div className="w-11 h-11 rounded-2xl bg-cream-100 border border-cream-200 grid place-items-center shrink-0">
+                    <GameArt id={step.artId} size={32} />
+                  </div>
                   <span className="font-bold text-forest-800 text-sm sm:text-base">{es ? step.labelEs : step.label}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -182,16 +191,16 @@ export default function RoutineGame({ config, variant = 'morning', onTrial, onCo
           </button>
         </div>
       ) : (
-        <div className="max-w-md mx-auto bg-white rounded-[2rem] p-8 border-2 border-honey-300 text-center space-y-5 shadow-card">
+        <div className="max-w-md mx-auto bg-white rounded-[2rem] p-8 border-2 border-honey-300 text-center space-y-5 shadow-card animate-dr-pop">
           <Sparkles className="w-8 h-8 text-honey-500 mx-auto" />
           <h4 className="font-display font-extrabold text-xl text-forest-800">
             {es ? def.actionTitleEs : def.actionTitle}
           </h4>
           <button
             onClick={tapAction}
-            className="w-36 h-36 rounded-full bg-gradient-to-br from-mint-200 to-honey-200 border-4 border-white shadow-float text-6xl mx-auto grid place-items-center transition active:scale-90 hover:scale-105"
+            className="w-36 h-36 rounded-full bg-gradient-to-br from-mint-200 to-honey-200 border-4 border-white shadow-float mx-auto grid place-items-center transition active:scale-90 hover:scale-105"
           >
-            {def.actionEmoji}
+            <GameArt id={def.actionArtId} size={74} />
           </button>
           <div className="flex justify-center gap-2">
             {[0, 1, 2, 3, 4].map((n) => (

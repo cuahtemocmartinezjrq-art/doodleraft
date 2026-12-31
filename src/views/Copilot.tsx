@@ -22,7 +22,7 @@ import {
 } from '@/lib/goalToPlay';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
-import { OllieOtter } from '@/components/Mascots';
+import AnimatedCharacter from '@/components/AnimatedCharacter';
 import { WORKSHEETS } from '@/lib/worksheets';
 import type { Discipline } from '@/lib/types';
 import type { StudioView } from '@/views/Studio';
@@ -209,7 +209,7 @@ export default function Copilot({ goView }: { goView: (v: StudioView) => void })
       {/* Header + Honest Provider Status */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-4">
-          <OllieOtter size={64} mood={busy ? 'thinking' : 'happy'} animate={!settings.a11y.reduceMotion} />
+          <AnimatedCharacter id="ollie" size="lg" mood={busy ? 'thinking' : 'happy'} reduceMotion={settings.a11y.reduceMotion} />
           <div>
             <h1 className="font-display font-black text-3xl text-forest-800">AI Therapy Copilot</h1>
             <p className="text-forest-500 text-sm">Goal-to-Play Engine · Builds sessions, configures real games, edits live.</p>

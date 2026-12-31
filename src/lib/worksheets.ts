@@ -20,28 +20,55 @@ const FONT = 'font-family="Nunito, Arial, sans-serif"';
 
 const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-const MINI_OLLIE = `<g transform="translate(534, 24) scale(0.42)">
-  <circle cx="60" cy="60" r="56" fill="#F1F9F6" stroke="#91C9B5" stroke-width="5"/>
+const MINI_OLLIE = `<g transform="translate(526, 20) scale(0.46)">
+  <circle cx="60" cy="60" r="56" fill="#DDF1DB" stroke="#006B60" stroke-width="5"/>
+  <path d="M12 76 Q60 62 108 76 A56 56 0 0 1 12 76 Z" fill="#91C9B5" opacity="0.6"/>
   <circle cx="34" cy="36" r="10" fill="#B58562" stroke="#5A3D28" stroke-width="3"/>
   <circle cx="86" cy="36" r="10" fill="#B58562" stroke="#5A3D28" stroke-width="3"/>
   <ellipse cx="60" cy="58" rx="32" ry="26" fill="#B58562" stroke="#5A3D28" stroke-width="3"/>
   <ellipse cx="60" cy="65" rx="20" ry="13" fill="#FAF0E2"/>
-  <circle cx="46" cy="52" r="4.5" fill="#183F3B"/><circle cx="74" cy="52" r="4.5" fill="#183F3B"/>
+  <circle cx="46" cy="52" r="4.5" fill="#073D32"/><circle cx="74" cy="52" r="4.5" fill="#073D32"/>
+  <circle cx="47.5" cy="50.5" r="1.4" fill="#FFFFFF"/><circle cx="75.5" cy="50.5" r="1.4" fill="#FFFFFF"/>
   <ellipse cx="60" cy="61" rx="5" ry="3.4" fill="#4A2F21"/>
   <path d="M52 67 Q60 73 68 67" fill="none" stroke="#5A3D28" stroke-width="2.5" stroke-linecap="round"/>
 </g>`;
 
+function svgGlyph(kind: string, cx: number, cy: number, s = 1): string {
+  const g = (inner: string) => `<g transform="translate(${cx}, ${cy}) scale(${s})">${inner}</g>`;
+  switch (kind) {
+    case 'fish':
+      return g(`<path d="M-12 0l-9-7v14z" fill="#FF9F43" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="4" cy="0" rx="14" ry="9" fill="#54A0FF" stroke="${INK}" stroke-width="2"/><circle cx="11" cy="-2" r="2" fill="${INK}"/>`);
+    case 'scissors':
+      return g(`<circle cx="-8" cy="-7" r="5" fill="none" stroke="#E85A4F" stroke-width="2.5"/><circle cx="-8" cy="7" r="5" fill="none" stroke="#E85A4F" stroke-width="2.5"/><path d="M-3 -4L14 6M-3 4L14 -6" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`);
+    case 'otter':
+      return g(`<circle cx="-9" cy="-9" r="4" fill="#B58562" stroke="${INK}" stroke-width="1.8"/><circle cx="9" cy="-9" r="4" fill="#B58562" stroke="${INK}" stroke-width="1.8"/><ellipse cx="0" cy="0" rx="13" ry="11" fill="#B58562" stroke="${INK}" stroke-width="2"/><ellipse cx="0" cy="3" rx="8" ry="5" fill="#FAF0E2"/><circle cx="-5" cy="-2" r="1.8" fill="${INK}"/><circle cx="5" cy="-2" r="1.8" fill="${INK}"/><ellipse cx="0" cy="1" rx="2.5" ry="1.6" fill="#4A2F21"/>`);
+    case 'star':
+      return g(`<path d="M0-14l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#FFC438" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`);
+    case 'moon':
+      return g(`<path d="M5-13A13 13 0 1 0 13 7 10 10 0 1 1 5-13z" fill="#A5B4FC" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`);
+    case 'sun':
+      return g(`<circle cx="0" cy="0" r="8" fill="#FFD166" stroke="${INK}" stroke-width="2"/><path d="M0-14v3M0 11v3M-14 0h3M11 0h3M-10-10l2 2M8 8l2 2M10-10l-2 2M-8 8l-2 2" stroke="#F4A261" stroke-width="2.2" stroke-linecap="round"/>`);
+    case 'heart':
+      return g(`<path d="M0 12C-14 3-15-11-6-12c4 0 6 4 6 4s2-4 6-4c9 1 8 15-6 24z" fill="#ECA99B" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`);
+    case 'diamond':
+      return g(`<polygon points="0,-14 12,0 0,14 -12,0" fill="#91C9B5" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`);
+    default:
+      return '';
+  }
+}
+
 export function sheet(title: string, subtitle: string, color: string, body: string, withName = true): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 612 792" ${FONT}>
 <rect width="612" height="792" fill="#FFFFFF"/>
-<rect x="14" y="14" width="584" height="764" rx="20" fill="#FDFCF9" stroke="${color}" stroke-width="3"/>
-<rect x="20" y="20" width="572" height="752" rx="16" fill="none" stroke="#E2DCCB" stroke-width="1.2" stroke-dasharray="6 4"/>
-<path d="M14 34 Q14 14 34 14 L578 14 Q598 14 598 34 L598 92 L14 92 Z" fill="${color}" opacity="0.12"/>
+<rect x="14" y="14" width="584" height="764" rx="22" fill="#FFFDF8" stroke="${color}" stroke-width="3"/>
+<rect x="20" y="20" width="572" height="752" rx="18" fill="none" stroke="#E2DCCB" stroke-width="1.2" stroke-dasharray="6 4"/>
+<path d="M14 36 Q14 14 36 14 L576 14 Q598 14 598 36 L598 92 L14 92 Z" fill="${color}" opacity="0.14"/>
 ${MINI_OLLIE}
-<text x="36" y="54" font-size="25" font-weight="900" fill="#183F3B">${esc(title)}</text>
-${subtitle ? `<text x="36" y="76" font-size="12" font-weight="700" fill="#4F6B66">${esc(subtitle)}</text>` : ''}
-${withName ? `<rect x="34" y="96" width="270" height="24" rx="8" fill="#FFFFFF" stroke="#D8D1C0" stroke-width="1.2"/><text x="44" y="112" font-size="11.5" font-weight="800" fill="#4F6B66">NAME:</text><rect x="316" y="96" width="206" height="24" rx="8" fill="#FFFFFF" stroke="#D8D1C0" stroke-width="1.2"/><text x="326" y="112" font-size="11.5" font-weight="800" fill="#4F6B66">DATE:</text>` : ''}
+<text x="36" y="54" font-size="25" font-weight="900" fill="#073D32">${esc(title)}</text>
+${subtitle ? `<text x="36" y="76" font-size="12" font-weight="700" fill="#3D5A54">${esc(subtitle)}</text>` : ''}
+${withName ? `<rect x="34" y="96" width="268" height="24" rx="8" fill="#FFFFFF" stroke="#D8D1C0" stroke-width="1.2"/><text x="44" y="112" font-size="11.5" font-weight="800" fill="#4F6B66">NAME:</text><rect x="314" y="96" width="204" height="24" rx="8" fill="#FFFFFF" stroke="#D8D1C0" stroke-width="1.2"/><text x="324" y="112" font-size="11.5" font-weight="800" fill="#4F6B66">DATE:</text>` : ''}
 ${body}
+<path d="M22 746 Q156 734 306 746 T590 746" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.35"/>
 <text x="306" y="766" font-size="9" font-weight="700" fill="#7D928E" text-anchor="middle">DoodleRaft Studio Printable · Supplements hands-on therapy; does not replace clinical judgment.</text>
 </svg>`;
 }
@@ -75,7 +102,7 @@ const traceLine = (kind: string) => {
   let b = '';
   for (let i = 0; i < 7; i++) {
     const y = 170 + i * 88;
-    b += `<path d="${dottedPath(kind, 70, y, 460)}" fill="none" stroke="#6fb8d6" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round"/><circle cx="70" cy="${y}" r="9" fill="#35b886"/>${T(562, y + 10, 28, '🐟')}`;
+    b += `<path d="${dottedPath(kind, 70, y, 456)}" fill="none" stroke="#6fb8d6" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round"/><circle cx="70" cy="${y}" r="10" fill="#35b886" stroke="#FFFFFF" stroke-width="2"/>${svgGlyph('fish', 558, y, 1.05)}`;
   }
   return sheet('Trace the River', 'Start at the green dot and trace to the fish. Take your time.', '#3aa0ff', b);
 };
@@ -84,7 +111,7 @@ const scissors = () => {
   let b = '';
   ['straight', 'zigzag', 'wavy', 'bumps'].forEach((k, i) => {
     const y = 160 + i * 78;
-    b += `<path d="${dottedPath(k, 76, y, 460)}" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/>${T(38, y + 8, 24, '✂️')}`;
+    b += `<path d="${dottedPath(k, 80, y, 456)}" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/>${svgGlyph('scissors', 46, y, 1)}`;
   });
   b += `<circle cx="110" cy="590" r="70" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/><rect x="236" y="520" width="140" height="140" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/><polygon points="502,520 572,660 432,660" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="9 7"/>`;
   return sheet('Snip and Cut', 'Cut along the dashed lines. Use a helper hand to turn the paper.', '#ff8a3d', b);
@@ -142,19 +169,32 @@ const maze = () => {
       if (r === R - 1 && q.b && c !== C - 1) p += `M${x} ${y + S}h${S}`;
       if (c === C - 1 && q.r) p += `M${x + S} ${y}v${S}`;
     }
-  return sheet('River Maze', 'Help the otter swim to the fish.', '#35b886', `<path d="${p}" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" fill="none"/>${T(ox + 20, oy - 8, 26, '🦦')}${T(ox + C * S - 20, oy + R * S + 30, 26, '🐟')}`, false);
+  return sheet('River Maze', 'Help the otter swim to the fish.', '#35b886', `<path d="${p}" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" fill="none"/>${svgGlyph('otter', ox + 20, oy - 16, 1.05)}${svgGlyph('fish', ox + C * S - 20, oy + R * S + 22, 1.05)}`, false);
 };
 
 const starHunt = () => {
-  const all = ['⭐', '🌙', '☀️', '❤️', '🔷'], tg = all[rnd(0, 4)], oth = all.filter((x) => x !== tg);
-  let b = '';
-  for (let r = 0; r < 9; r++)
+  const all = ['star', 'moon', 'sun', 'heart', 'diamond'];
+  const tg = all[rnd(0, 4)];
+  const oth = all.filter((x) => x !== tg);
+  let b = `
+    <rect x="34" y="132" width="544" height="58" rx="14" fill="#F1F9F6" stroke="#91C9B5" stroke-width="1.8"/>
+    <text x="52" y="167" font-size="16" font-weight="800" fill="#073D32">Circle every:</text>
+    ${svgGlyph(tg, 184, 161, 1.15)}
+    <text x="240" y="167" font-size="15" font-weight="800" fill="#073D32">How many did you find?</text>
+    <rect x="448" y="143" width="96" height="36" rx="10" fill="#FFFFFF" stroke="#006B60" stroke-width="1.8"/>
+    <rect x="34" y="204" width="544" height="520" rx="22" fill="#FFFDF8" stroke="#D8D1C0" stroke-width="2"/>
+    <path d="M34 520 Q180 465 320 525 T578 500 L578 702 Q578 724 556 724 L56 724 Q34 724 34 702 Z" fill="#DDF1DB" opacity="0.55"/>
+    <path d="M34 585 Q200 545 360 595 T578 575 L578 702 Q578 724 556 724 L56 724 Q34 724 34 702 Z" fill="#DDF2FC" opacity="0.7"/>
+  `;
+  for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
-      const isT = Math.random() < 0.18;
-      b += T(90 + c * 60, 176 + r * 60, 34, isT ? tg : oth[rnd(0, 3)]);
+      const isT = Math.random() < 0.2;
+      const jitterX = rnd(-8, 8);
+      const jitterY = rnd(-7, 7);
+      b += svgGlyph(isT ? tg : oth[rnd(0, 3)], 76 + c * 65 + jitterX, 244 + r * 58 + jitterY, 1.12);
     }
-  b += T(36, 134, 17, `Circle every ${tg}  How many did you find?  _____`, 'start');
-  return sheet('Star Hunt', 'Scan left to right, top to bottom. Use a finger or marker to keep your place.', '#7a5cff', b);
+  }
+  return sheet('River Picture Find', 'Scan left to right, top to bottom. Circle every matching picture.', '#006B60', b);
 };
 
 const lazyEight = () => {
