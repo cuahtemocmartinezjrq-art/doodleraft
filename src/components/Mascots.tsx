@@ -131,7 +131,7 @@ export function OllieOtter({ size = 96, mood = 'happy', className = '', animate 
           <path d="M72 42 Q77 46 82 42" stroke="#183F3B" strokeWidth="2.6" fill="none" strokeLinecap="round" />
         </g>
       ) : (
-        <g>
+        <g className="animate-blink">
           <circle cx="50" cy="41" r="5" fill="#183F3B" />
           <circle cx="48.4" cy="39" r="1.9" fill="#FFF" />
           <circle cx="51.8" cy="42.5" r="0.9" fill="#FFF" />
@@ -253,6 +253,38 @@ export function WillowDuck({ size = 88, mood = 'happy', className = '' }: Mascot
   );
 }
 
+export function MiloDino({ size = 88, mood = 'happy', className = '' }: MascotProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" className={`animate-float-slow ${className}`} role="img" aria-label="Milo the Baby Dino mascot">
+      <ellipse cx="60" cy="108" rx="30" ry="5" fill="#183F3B" opacity="0.1" />
+      {/* Coral back spikes */}
+      <polygon points="32,52 20,44 34,38" fill="#ECA99B" stroke="#183F3B" strokeWidth="2" strokeLinejoin="round" />
+      <polygon points="30,68 17,64 31,56" fill="#ECA99B" stroke="#183F3B" strokeWidth="2" strokeLinejoin="round" />
+      <polygon points="34,84 22,84 34,74" fill="#ECA99B" stroke="#183F3B" strokeWidth="2" strokeLinejoin="round" />
+      {/* Tail */}
+      <path d="M34 86 Q14 90 18 76 Q26 76 36 80" fill="#64B197" stroke="#183F3B" strokeWidth="2.2" />
+      {/* Chubby body */}
+      <ellipse cx="60" cy="78" rx="28" ry="25" fill="#7FD1B2" stroke="#183F3B" strokeWidth="2.4" />
+      <ellipse cx="64" cy="82" rx="16" ry="17" fill="#FEF2D1" />
+      {/* Feet */}
+      <ellipse cx="46" cy="102" rx="10" ry="5.5" fill="#64B197" stroke="#183F3B" strokeWidth="2" />
+      <ellipse cx="74" cy="102" rx="10" ry="5.5" fill="#64B197" stroke="#183F3B" strokeWidth="2" />
+      {/* Big round dino head */}
+      <circle cx="66" cy="44" r="24" fill="#7FD1B2" stroke="#183F3B" strokeWidth="2.4" />
+      {/* Sparkling blinking eyes */}
+      <g className="animate-blink">
+        <circle cx="57" cy="40" r="4.6" fill="#183F3B" />
+        <circle cx="55.5" cy="38.2" r="1.7" fill="#FFF" />
+        <circle cx="77" cy="40" r="4.6" fill="#183F3B" />
+        <circle cx="75.5" cy="38.2" r="1.7" fill="#FFF" />
+      </g>
+      <ellipse cx="49" cy="49" rx="5" ry="3" fill="#ECA99B" opacity="0.82" />
+      <ellipse cx="83" cy="49" rx="5" ry="3" fill="#ECA99B" opacity="0.82" />
+      <path d={mood === 'cheering' ? 'M59 51 Q67 60 75 51' : 'M60 51 Q67 56 74 51'} fill="none" stroke="#183F3B" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function BrandMark({ size = 38 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
@@ -267,3 +299,4 @@ export function BrandMark({ size = 38 }: { size?: number }) {
     </svg>
   );
 }
+

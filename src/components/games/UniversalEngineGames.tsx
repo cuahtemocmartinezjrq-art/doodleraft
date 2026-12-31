@@ -7,9 +7,10 @@
  */
 
 import { useMemo, useRef, useState } from 'react';
-import { Check, Sparkles } from 'lucide-react';
-import { OllieOtter, PipFrog, TobyTurtle, WillowDuck } from '@/components/Mascots';
-import { playChime } from '@/lib/sound';
+import { Check, Sparkles, Volume2, RotateCw } from 'lucide-react';
+import { MiloDino, OllieOtter, PipFrog, TobyTurtle, WillowDuck } from '@/components/Mascots';
+import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
+import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
 
 /* ---------- 1. Treasure Sort ---------- */
@@ -299,6 +300,12 @@ export function SpeechSafariGame({ config, variant = 'sound-hunt', onTrial, onCo
   const [customWordInput, setCustomWordInput] = useState((config.customWords ?? []).join(', '));
   const [idx, setIdx] = useState(0);
   const [doneCustom, setDoneCustom] = useState<string[]>([]);
+  const [burst, setBurst] = useState(false);
+  const [spinAngle, setSpinAngle] = useState(0);
+  const [spinPrize, setSpinPrize] = useState<string | null>(null);
+  const [speech, setSpeech] = useState(
+    es ? '¡Gira la ruleta y responde juntos!' : 'Spin the river wheel and say your target!'
+  );
 
   const customWords = useMemo(
     () => customWordInput.split(',').map((w) => w.trim()).filter(Boolean),
@@ -307,23 +314,42 @@ export function SpeechSafariGame({ config, variant = 'sound-hunt', onTrial, onCo
 
   const round = SPEECH_ROUNDS[idx % SPEECH_ROUNDS.length];
 
+  const spinWheel = () => {
+    playChime('pop', config.soundEnabled);
+    const delta = 360 + Math.floor(Math.random() * 360);
+    setSpinAngle((a) => a + delta);
+    const prizes = es
+      ? ['⭐ ¡Punto estrella!', '🦕 ¡Salto de dino!', '🌊 ¡Ola feliz!', '🎉 ¡Doble turno!']
+      : ['⭐ Star Bonus!', '🦕 Dino Hop!', '🌊 River Splash!', '🎉 High Five!'];
+    setSpinPrize(pickLine(prizes));
+  };
+
   return (
-    <div className="rounded-3xl bg-gradient-to-b from-mint-50 via-cream-50 to-sky-100 p-6 sm:p-8 border-2 border-mint-300 shadow-card space-y-5">
+    <div className="rounded-[2rem] bg-gradient-to-b from-mint-50 via-cream-50 to-sky-100 p-6 sm:p-8 border-4 border-white shadow-float space-y-5">
+      <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
-          <PipFrog size={56} />
-          <div>
-            <h3 className="font-display font-extrabold text-xl text-forest-800">
-              {variant === 'following-directions' ? (es ? 'Ruta en Balsa' : 'Raft Route') : (es ? 'Safari del Habla' : 'Speech Safari')}
-            </h3>
-            <p className="text-xs text-forest-500">
-              {es ? 'El terapeuta juzga y registra la producción verbal.' : 'Clinician scores verbal productions — no automated speech scoring.'}
-            </p>
-          </div>
+          {config.theme === 'dinosaurs' ? <MiloDino size={68} mood={burst ? 'cheering' : 'happy'} /> : <PipFrog size={64} mood={burst ? 'cheering' : 'happy'} />}
+          <SpeechBubble speaker={config.theme === 'dinosaurs' ? 'Milo' : 'Pip'} text={speech} />
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => speakPrompt(es ? round.promptEs : round.prompt, config.language, true)} className="btn-secondary !py-1.5 !px-3 text-xs rounded-full">
+            <Volume2 className="w-3.5 h-3.5" /> {es ? 'Escuchar' : 'Hear Prompt'}
+          </button>
+          <button onClick={spinWheel} className="btn-honey !py-1.5 !px-3.5 text-xs rounded-full">
+            <RotateCw className="w-3.5 h-3.5 transition-transform duration-500" style={{ transform: `rotate(${spinAngle}deg)` }} />
+            {es ? 'Girar ruleta' : 'Spin Wheel!'}
+          </button>
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl p-6 border border-cream-300 shadow-soft text-center space-y-4">
+      {spinPrize && (
+        <div className="rounded-2xl bg-honey-100 border border-honey-300 px-4 py-2 text-center font-display font-extrabold text-sm text-forest-800 animate-pop-in">
+          {spinPrize}
+        </div>
+      )}
+
+      <div className="bg-white rounded-3xl p-6 border-2 border-cream-300 shadow-soft text-center space-y-4">
         <p className="font-display font-extrabold text-xl text-forest-800">
           {es ? round.promptEs : round.prompt}
         </p>
@@ -333,21 +359,31 @@ export function SpeechSafariGame({ config, variant = 'sound-hunt', onTrial, onCo
               key={o.label}
               onClick={() => {
                 if (o.ok) {
+                  setBurst(true);
                   playChime('success', config.soundEnabled);
+                  const line = es
+                    ? pickLine(['¡Excelente!', '¡Muy bien dicho!'])
+                    : pickLine(['Way to go!', 'Super sound!', 'Awesome talking!']);
+                  setSpeech(line);
+                  speakPrompt(line, config.language, config.soundEnabled);
                   onTrial('independent', undefined, 'Clinician-confirmed target');
-                  if (idx + 1 >= SPEECH_ROUNDS.length) {
-                    onComplete('Speech Safari prompts completed');
-                  } else {
-                    setIdx((i) => i + 1);
-                  }
+                  setTimeout(() => {
+                    setBurst(false);
+                    if (idx + 1 >= SPEECH_ROUNDS.length) {
+                      onComplete(`${variant === 'following-directions' ? 'Raft Route' : 'Speech Safari'} prompts completed`);
+                    } else {
+                      setIdx((i) => i + 1);
+                    }
+                  }, config.reduceMotion ? 150 : 550);
                 } else {
                   playChime('tryAgain', config.soundEnabled);
+                  setSpeech(es ? '¡Buen intento! Escucha otra vez.' : 'Good try! Let’s listen once more.');
                   onTrial('incorrect');
                 }
               }}
-              className="rounded-2xl p-5 border-2 border-cream-300 bg-cream-50 hover:border-forest-600 transition flex flex-col items-center gap-2 font-bold text-forest-800"
+              className="rounded-3xl p-5 border-2 border-cream-300 bg-cream-50 hover:border-forest-600 hover:-translate-y-0.5 transition active:scale-95 flex flex-col items-center gap-2 font-bold text-forest-800 shadow-soft"
             >
-              <span className="text-4xl">{o.emoji}</span>
+              <span className="text-5xl">{o.emoji}</span>
               <span className="text-sm">{o.label}</span>
             </button>
           ))}
@@ -355,7 +391,7 @@ export function SpeechSafariGame({ config, variant = 'sound-hunt', onTrial, onCo
       </div>
 
       {/* Custom therapist word targets */}
-      <div className="bg-white/90 rounded-2xl p-4 border border-cream-300 space-y-2.5">
+      <div className="bg-white/95 rounded-2xl p-4 border border-cream-300 space-y-2.5">
         <label className="label !mb-0" htmlFor="custom-speech-words">
           {es ? 'Palabras personalizadas del terapeuta (opcional)' : 'Custom therapist target words (comma-separated)'}
         </label>
@@ -376,7 +412,7 @@ export function SpeechSafariGame({ config, variant = 'sound-hunt', onTrial, onCo
                   onClick={() => {
                     if (!checked) {
                       setDoneCustom([...doneCustom, word]);
-                      playChime('tap', config.soundEnabled);
+                      playChime('pop', config.soundEnabled);
                       onTrial('independent', undefined, `Custom target: ${word}`);
                     }
                   }}
