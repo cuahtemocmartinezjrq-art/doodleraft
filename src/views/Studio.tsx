@@ -1,7 +1,8 @@
 /* Section 1: Therapist Studio
- * Apple-clean central workspace connecting Copilot, Active Session Plan,
- * Caseload, Favorite Games, Templates, and Recent Performance Trends. */
+ * Warm, dynamic, adorable central workspace with interactive River Companions
+ * (Ollie, Toby, Pip, Willow), active plan, caseload, favorites, templates, and trends. */
 
+import { useState } from 'react';
 import {
   Sparkles, Play, Gamepad2, Printer, CalendarCheck, LineChart,
   ArrowRight, Heart, BookmarkCheck, Clock, Compass, CheckCircle2,
@@ -9,7 +10,7 @@ import {
 import { useStudio } from '@/lib/store';
 import { getCatalogGame } from '@/lib/gameCatalog';
 import { createDefaultGameConfig } from '@/lib/goalToPlay';
-import { OllieOtter } from '@/components/Mascots';
+import { OllieOtter, PipFrog, TobyTurtle, WillowDuck } from '@/components/Mascots';
 
 export type StudioView = 'studio' | 'copilot' | 'games' | 'printables' | 'planner' | 'progress';
 
@@ -23,6 +24,8 @@ export default function Studio({ goView }: Props) {
     favoriteIds, templates, loadTemplate, recordedSessions,
     launchGame, setMode,
   } = useStudio();
+
+  const [ollieCheering, setOllieCheering] = useState(false);
 
   const recentForPatient = recordedSessions.filter((r) => r.patientId === activePatient.id).slice(0, 4);
   const totalTrials = recordedSessions.reduce((s, r) => s + r.trials, 0);
@@ -46,15 +49,25 @@ export default function Studio({ goView }: Props) {
     }
   };
 
+  const quickPlay = (gameId: string) => {
+    const g = getCatalogGame(gameId);
+    if (!g) return;
+    launchGame({
+      config: createDefaultGameConfig(g, { theme: activePatient.preferredTheme }),
+      returnTo: 'therapist',
+    });
+  };
+
   return (
-    <div className="space-y-8 animate-pop-in">
+    <div className="space-y-7 animate-pop-in">
       {/* Hero Workspace Banner */}
-      <section className="rounded-3xl bg-gradient-to-br from-forest-700 via-forest-700 to-forest-800 text-cream-50 p-6 sm:p-8 shadow-card relative overflow-hidden">
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 rounded-full bg-mint-300/15 pointer-events-none" />
+      <section className="rounded-[2rem] bg-gradient-to-br from-forest-700 via-forest-700 to-forest-800 text-cream-50 p-6 sm:p-8 shadow-float relative overflow-hidden">
+        <div className="absolute -right-12 -bottom-12 w-72 h-72 rounded-full bg-mint-300/15 pointer-events-none" />
+        <div className="absolute right-24 top-4 w-24 h-24 rounded-full bg-honey-300/10 pointer-events-none" />
         <div className="flex items-center justify-between gap-6 flex-wrap relative z-10">
           <div className="max-w-xl space-y-3">
             <span className="badge bg-mint-300/20 text-mint-200 border border-mint-300/30">
-              Every goal is a new adventure
+              ✨ Every goal is a new adventure
             </span>
             <h1 className="font-display font-black text-3xl sm:text-4xl leading-tight text-white">
               Welcome to Therapist Studio
@@ -74,11 +87,73 @@ export default function Studio({ goView }: Props) {
               </button>
             </div>
           </div>
-          <div className="hidden md:flex flex-col items-center">
-            <OllieOtter size={136} mood="waving" />
-            <span className="text-[11px] font-bold text-mint-200 mt-1">Ollie · River Guide</span>
-          </div>
+
+          {/* Interactive Ollie Mascot */}
+          <button
+            onClick={() => setOllieCheering((v) => !v)}
+            className="hidden md:flex flex-col items-center group focus:outline-none"
+            title="Say hi to Ollie!"
+          >
+            <div className="relative bg-white/10 backdrop-blur rounded-full p-4 border border-white/15 group-hover:scale-105 transition">
+              <OllieOtter size={132} mood={ollieCheering ? 'cheering' : 'waving'} />
+              <span className="absolute -top-2 -right-2 bg-honey-300 text-forest-900 text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow-soft">
+                {ollieCheering ? 'Yay! 🐚' : 'Tap me!'}
+              </span>
+            </div>
+            <span className="text-[11px] font-bold text-mint-200 mt-2">Ollie · River Guide</span>
+          </button>
         </div>
+      </section>
+
+      {/* Cute River Companions Interactive Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button
+          onClick={() => goView('copilot')}
+          className="card-lift p-4 flex items-center gap-3 text-left bg-gradient-to-br from-mint-50 to-white"
+        >
+          <OllieOtter size={60} mood="happy" className="shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-mint-600">Ollie’s Tip</div>
+            <div className="font-display font-extrabold text-sm text-forest-800 truncate">Plan with AI</div>
+            <div className="text-[11px] text-forest-500 line-clamp-1">Build a custom session!</div>
+          </div>
+        </button>
+
+        <button
+          onClick={() => quickPlay('little-river-market')}
+          className="card-lift p-4 flex items-center gap-3 text-left bg-gradient-to-br from-honey-50 to-white"
+        >
+          <WillowDuck size={60} className="shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-honey-600">Willow’s Shop</div>
+            <div className="font-display font-extrabold text-sm text-forest-800 truncate">River Market</div>
+            <div className="text-[11px] text-forest-500 line-clamp-1">Budget & checkout play</div>
+          </div>
+        </button>
+
+        <button
+          onClick={() => quickPlay('morning-routine')}
+          className="card-lift p-4 flex items-center gap-3 text-left bg-gradient-to-br from-cream-50 to-white"
+        >
+          <TobyTurtle size={60} className="shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-forest-500">Toby’s Steps</div>
+            <div className="font-display font-extrabold text-sm text-forest-800 truncate">Morning Routine</div>
+            <div className="text-[11px] text-forest-500 line-clamp-1">Calm daily sequencing</div>
+          </div>
+        </button>
+
+        <button
+          onClick={() => quickPlay('river-rescue')}
+          className="card-lift p-4 flex items-center gap-3 text-left bg-gradient-to-br from-sky-100/70 to-white"
+        >
+          <PipFrog size={60} className="shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">Pip’s Pond</div>
+            <div className="font-display font-extrabold text-sm text-forest-800 truncate">River Rescue</div>
+            <div className="text-[11px] text-forest-500 line-clamp-1">Spot hidden treasures!</div>
+          </div>
+        </button>
       </section>
 
       {/* Quick KPIs */}
@@ -92,7 +167,7 @@ export default function Studio({ goView }: Props) {
           <button
             key={label}
             onClick={() => goView(target)}
-            className="card p-4 text-left hover:border-mint-300 hover:shadow-card transition group"
+            className="card-lift p-4 text-left"
           >
             <div className={`w-9 h-9 rounded-xl ${tone} grid place-items-center mb-3`}>
               <Icon className="w-4 h-4" />
@@ -121,10 +196,10 @@ export default function Studio({ goView }: Props) {
             {activePlan.items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-cream-50 border border-cream-200 hover:border-mint-300 transition"
+                className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-cream-50/90 border border-cream-200 hover:border-mint-300 hover:bg-white transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className={`w-8 h-8 rounded-xl grid place-items-center text-xs font-bold shrink-0 ${item.completed ? 'bg-mint-300 text-forest-900' : 'bg-white border border-cream-300 text-forest-600'}`}>
+                  <span className={`w-9 h-9 rounded-2xl grid place-items-center text-sm font-bold shrink-0 ${item.completed ? 'bg-mint-300 text-forest-900' : 'bg-white border border-cream-300 text-forest-600 shadow-soft'}`}>
                     {item.completed ? <CheckCircle2 className="w-4 h-4" /> : item.type === 'game' ? '🎮' : item.type === 'worksheet' ? '📄' : '🤸'}
                   </span>
                   <div className="min-w-0">
@@ -141,7 +216,7 @@ export default function Studio({ goView }: Props) {
                 {item.gameConfig && (
                   <button
                     onClick={() => launchGame({ config: item.gameConfig!, planItemId: item.id, returnTo: 'therapist' })}
-                    className="btn-mint !py-1.5 !px-3 text-xs shrink-0"
+                    className="btn-mint !py-1.5 !px-3.5 text-xs shrink-0"
                   >
                     <Play className="w-3.5 h-3.5" /> Launch
                   </button>
@@ -168,7 +243,7 @@ export default function Studio({ goView }: Props) {
                   key={p.id}
                   onClick={() => setActivePatientId(p.id)}
                   className={`w-full text-left p-3.5 rounded-2xl border-2 transition ${
-                    selected ? 'border-forest-700 bg-mint-50' : 'border-cream-200 bg-white hover:border-mint-300'
+                    selected ? 'border-forest-700 bg-mint-50 shadow-soft' : 'border-cream-200 bg-white hover:border-mint-300'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -199,8 +274,8 @@ export default function Studio({ goView }: Props) {
             {favGames.slice(0, 4).map((g) => (
               <button
                 key={g.id}
-                onClick={() => launchGame({ config: createDefaultGameConfig(g, { theme: activePatient.preferredTheme }), returnTo: 'therapist' })}
-                className="w-full flex items-center justify-between p-2.5 rounded-xl bg-cream-50 hover:bg-mint-100 transition text-left"
+                onClick={() => quickPlay(g.id)}
+                className="w-full flex items-center justify-between p-2.5 rounded-2xl bg-cream-50 hover:bg-mint-100 transition text-left"
               >
                 <span className="text-sm font-bold text-forest-800">{g.title}</span>
                 <Play className="w-3.5 h-3.5 text-forest-600" />
@@ -218,7 +293,7 @@ export default function Studio({ goView }: Props) {
               <button
                 key={tpl.id}
                 onClick={() => { loadTemplate(tpl); goView('planner'); }}
-                className="w-full text-left p-2.5 rounded-xl bg-cream-50 hover:bg-honey-100 transition"
+                className="w-full text-left p-2.5 rounded-2xl bg-cream-50 hover:bg-honey-100 transition"
               >
                 <div className="text-sm font-bold text-forest-800">{tpl.name}</div>
                 <div className="text-[11px] text-forest-500">{tpl.discipline} · {tpl.durationMinutes} min</div>
@@ -241,7 +316,7 @@ export default function Studio({ goView }: Props) {
               <p className="text-xs text-forest-400">Play a game or log a session to see recorded trials here.</p>
             ) : (
               recentForPatient.map((r) => (
-                <div key={r.id} className="p-2.5 rounded-xl bg-cream-50 flex items-center justify-between text-xs">
+                <div key={r.id} className="p-2.5 rounded-2xl bg-cream-50 flex items-center justify-between text-xs">
                   <div>
                     <div className="font-bold text-forest-800">{r.activityTitle}</div>
                     <div className="text-forest-500">{new Date(r.dateIso).toLocaleDateString()} · {r.assistanceLevel}</div>

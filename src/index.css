@@ -9,11 +9,42 @@
   }
   body {
     @apply bg-cream-100 text-forest-700 antialiased font-sans;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(145, 201, 181, 0.14), transparent 36%),
+      radial-gradient(circle at 88% 18%, rgba(246, 206, 117, 0.16), transparent 34%),
+      radial-gradient(circle at 80% 85%, rgba(236, 169, 155, 0.12), transparent 38%);
     -webkit-tap-highlight-color: transparent;
   }
   h1, h2, h3, h4 {
     @apply font-display tracking-tight;
   }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes wiggleGentle {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+@keyframes sparklePulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+.animate-wiggle {
+  animation: wiggleGentle 2.8s ease-in-out infinite;
+}
+
+.animate-sparkle {
+  animation: sparklePulse 2.4s ease-in-out infinite;
 }
 
 .reduce-motion *,
@@ -27,25 +58,28 @@
 
 @layer components {
   .card {
-    @apply bg-white rounded-2xl border border-cream-300/80 shadow-soft;
+    @apply bg-white/95 backdrop-blur-sm rounded-3xl border border-cream-300/80 shadow-soft transition-all duration-200;
+  }
+  .card-lift {
+    @apply card hover:-translate-y-0.5 hover:shadow-card hover:border-mint-300;
   }
   .card-play {
     @apply bg-white rounded-3xl border-2 border-mint-200 shadow-card;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500/40 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500/40 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.97];
   }
   .btn-primary {
-    @apply btn bg-forest-700 text-cream-50 hover:bg-forest-600 shadow-soft;
+    @apply btn bg-forest-700 text-cream-50 hover:bg-forest-600 shadow-soft hover:shadow-card;
   }
   .btn-mint {
-    @apply btn bg-mint-300 text-forest-800 hover:bg-mint-400 hover:text-white shadow-soft font-bold;
+    @apply btn bg-mint-300 text-forest-900 hover:bg-mint-400 hover:text-white shadow-soft font-bold;
   }
   .btn-honey {
-    @apply btn bg-honey-300 text-forest-800 hover:bg-honey-400 shadow-soft font-bold;
+    @apply btn bg-honey-300 text-forest-900 hover:bg-honey-400 shadow-soft font-bold;
   }
   .btn-secondary {
-    @apply btn bg-white text-forest-700 border border-cream-300 hover:bg-cream-50 hover:border-mint-300;
+    @apply btn bg-white text-forest-700 border border-cream-300 hover:bg-cream-50 hover:border-mint-300 shadow-soft;
   }
   .btn-ghost {
     @apply btn text-forest-600 hover:bg-cream-200/70;
@@ -54,7 +88,7 @@
     @apply btn bg-coral-300 text-forest-900 hover:bg-coral-400 hover:text-white shadow-soft font-bold;
   }
   .input {
-    @apply w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-forest-800 placeholder-forest-400/70 focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-mint-300/50 transition;
+    @apply w-full rounded-2xl border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-forest-800 placeholder-forest-400/70 focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-mint-300/50 transition;
   }
   .label {
     @apply block text-[11px] font-bold uppercase tracking-wider text-forest-500 mb-1.5;
@@ -63,14 +97,13 @@
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap;
   }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border border-cream-300 bg-white text-forest-700 hover:border-mint-400 hover:bg-mint-50 transition;
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border border-cream-300 bg-white text-forest-700 hover:border-mint-400 hover:bg-mint-50 transition active:scale-95;
   }
   .chip-active {
-    @apply bg-forest-700 text-cream-50 border-forest-700;
+    @apply bg-forest-700 text-cream-50 border-forest-700 shadow-soft;
   }
 }
 
-/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
