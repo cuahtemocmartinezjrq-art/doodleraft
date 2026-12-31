@@ -9,6 +9,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Check, Sparkles, Volume2, RotateCw } from 'lucide-react';
 import AnimatedCharacter from '@/components/AnimatedCharacter';
+import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
@@ -440,14 +441,14 @@ export function SpeechSafariGame({ config, variant = 'sound-hunt', onTrial, onCo
 }
 
 /* ---------- 5. Memory Lagoon ---------- */
-const MEMORY_SYMBOLS = ['🦕', '🌊', '⭐', '🍎', '🐢', '🌈'];
+const MEMORY_ART_IDS = ['dino', 'star', 'apple', 'berries', 'banana', 'cheese'];
 
 export function MemoryLagoonGame({ config, onTrial, onComplete }: PlayableGameProps) {
   const es = config.language === 'es';
   const pairCount = config.difficulty === 'easy' ? 3 : config.difficulty === 'challenge' ? 6 : 4;
   const deck = useMemo(() => {
-    const pick = MEMORY_SYMBOLS.slice(0, pairCount);
-    const doubled = [...pick, ...pick].map((emoji, idx) => ({ id: idx, emoji }));
+    const pick = MEMORY_ART_IDS.slice(0, pairCount);
+    const doubled = [...pick, ...pick].map((artId, idx) => ({ id: idx, artId }));
     for (let i = doubled.length - 1; i > 0; i--) {
       const j = (i * 5 + 3) % (i + 1);
       [doubled[i], doubled[j]] = [doubled[j], doubled[i]];
@@ -465,7 +466,7 @@ export function MemoryLagoonGame({ config, onTrial, onComplete }: PlayableGamePr
     setFlipped(next);
     if (next.length === 2) {
       const [a, b] = next;
-      if (deck[a].emoji === deck[b].emoji) {
+      if (deck[a].artId === deck[b].artId) {
         playChime('success', config.soundEnabled);
         onTrial('independent');
         const nextMatched = [...matched, a, b];
@@ -480,6 +481,8 @@ export function MemoryLagoonGame({ config, onTrial, onComplete }: PlayableGamePr
       }
     }
   };
+
+  const matchedArtIds = Array.from(new Set(matched.map((idx) => deck[idx].artId)));
 
   return (
     <div className="rounded-3xl bg-gradient-to-b from-sky-100 via-cream-50 to-mint-100 p-6 sm:p-8 border-2 border-sky-200 shadow-card space-y-5 text-center">
@@ -498,7 +501,8 @@ export function MemoryLagoonGame({ config, onTrial, onComplete }: PlayableGamePr
             <button
               key={card.id}
               onClick={() => flip(i)}
-              className={`aspect-square rounded-2xl border-2 text-4xl font-bold transition-all shadow-soft ${
+              aria-label={shown ? card.artId : `Closed shell ${i + 1}`}
+              className={`aspect-square rounded-2xl border-2 font-bold transition-all shadow-soft grid place-items-center ${
                 matched.includes(i)
                   ? 'bg-mint-200 border-mint-500'
                   : shown
@@ -506,11 +510,26 @@ export function MemoryLagoonGame({ config, onTrial, onComplete }: PlayableGamePr
                     : 'bg-forest-700 border-forest-800 text-mint-200 hover:bg-forest-600'
               }`}
             >
-              {shown ? card.emoji : 'Waves'.slice(0, 0) + '✦'}
+              {shown ? <GameArt id={card.artId} size={44} /> : <span className="text-xl">✦</span>}
             </button>
           );
         })}
       </div>
+
+      {matchedArtIds.length > 0 && (
+        <div className="rounded-2xl bg-sky-100/80 border border-sky-200 p-3 max-w-lg mx-auto">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-forest-600 mb-2">
+            {es ? 'En la Laguna:' : 'Lagoon Friends Found:'}
+          </div>
+          <div className="flex items-center justify-center gap-3 flex-wrap">
+            {matchedArtIds.map((artId) => (
+              <div key={artId} className={`p-1.5 rounded-full bg-white/90 shadow-sm ${config.reduceMotion ? '' : 'animate-dr-float'}`}>
+                <GameArt id={artId} size={32} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

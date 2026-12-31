@@ -16,7 +16,7 @@ export interface CharacterProfile {
   phrases: Record<CharacterExpression, string>;
 }
 
-const base = import.meta.env.BASE_URL;
+import { ART_ASSETS } from '@/lib/artAssets';
 
 export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
   ollie: {
@@ -25,7 +25,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     species: 'River Otter',
     role: 'Session planning & guidance',
     roleEs: 'Planificación y guía',
-    image: `${base}art/hero-ollie.jpg`,
+    image: ART_ASSETS.heroOllie,
     accentBg: '#DDF1DB',
     phrases: {
       waving: 'Hi friend! Ready for today’s river adventure?',
@@ -43,7 +43,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     species: 'Duckling',
     role: 'Money management & daily living',
     roleEs: 'Dinero y vida diaria',
-    image: `${base}art/river-market.jpg`,
+    image: ART_ASSETS.riverMarket,
     accentBg: '#FFF3D1',
     phrases: {
       waving: 'Welcome to Little River Market!',
@@ -61,7 +61,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     species: 'River Turtle',
     role: 'Sequencing & self-care',
     roleEs: 'Secuencias y autocuidado',
-    image: `${base}art/morning-routine.jpg`,
+    image: ART_ASSETS.morningRoutine,
     accentBg: '#DDF1DB',
     phrases: {
       waving: 'Good morning! Ready to start our routine?',
@@ -79,7 +79,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     species: 'Pond Frog',
     role: 'Visual perception & attention',
     roleEs: 'Percepción visual y atención',
-    image: `${base}art/river-rescue.jpg`,
+    image: ART_ASSETS.riverRescue,
     accentBg: '#DDF2FC',
     phrases: {
       waving: 'Ribbit! Spot any hidden treasures?',
@@ -97,7 +97,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     species: 'Woodland Fox',
     role: 'Creativity & fine motor skills',
     roleEs: 'Creatividad y motricidad fina',
-    image: `${base}art/art-studio.jpg`,
+    image: ART_ASSETS.artStudio,
     accentBg: '#FFE8DE',
     phrases: {
       waving: 'Welcome to my Woodland Art Studio!',
@@ -115,7 +115,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     species: 'Baby Dinosaur',
     role: 'Dressing & motor planning',
     roleEs: 'Vestirse y planeamiento motor',
-    image: `${base}art/char-daisy-dino.jpg`,
+    image: ART_ASSETS.daisyDino,
     accentBg: '#DDF1DB',
     phrases: {
       waving: 'Roar! Help me get dressed for the weather!',
@@ -133,7 +133,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     species: 'Woodland Owl',
     role: 'Communication & language',
     roleEs: 'Comunicación y lenguaje',
-    image: `${base}art/char-luna-owl.jpg`,
+    image: ART_ASSETS.lunaOwl,
     accentBg: '#EAE4F7',
     phrases: {
       waving: 'Hoo-ray! Let’s practice words and stories!',
@@ -151,7 +151,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     species: 'Honey Bear',
     role: 'Emotional regulation',
     roleEs: 'Regulación emocional',
-    image: `${base}art/char-benny-bear.jpg`,
+    image: ART_ASSETS.bennyBear,
     accentBg: '#FFF3D1',
     phrases: {
       waving: 'Hi friend, I’m Benny. How is your body feeling?',

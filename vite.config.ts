@@ -11,6 +11,9 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    assetsInlineLimit: 120000,
+  },
   optimizeDeps: {
     exclude: ['lucide-react'],
   },

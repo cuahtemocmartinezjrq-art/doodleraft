@@ -1,14 +1,101 @@
-/* Flagship Game 4: Rainbow Cove Art Studio (BabyBus-inspired Color-by-Number & Canvas)
- * Features 4 adorable Color-by-Number scenes (Friendly Dino, River Sailboat, Space Rocket,
- * Happy Butterfly) with crayon-style color picker, SparkleBurst FX, Free Draw, and Tracing. */
+/* Flagship Game 4: Rainbow Cove Art Studio (Phase 4 Complete Upgrade)
+ * Powered by ArtStudioCanvas (12 realistic tools, 24 named colors, protected outlines, undo/redo, PNG export)
+ * Modes:
+ *   1. Color & Bring to Life! (Boat sails, Butterfly flies, Dino walks, Fish swims, Rocket launches, Flower blooms)
+ *   2. Color by Number (closed, numbered SVG regions)
+ *   3. Guided Tracing & Connect-the-Dots (with protected guide outlines)
+ *   4. Free Drawing Studio */
 
-import { useEffect, useRef, useState } from 'react';
-import { Undo2, Trash2, Printer, Check, Paintbrush, Sparkles, PenTool } from 'lucide-react';
-import { SparkleBurst } from '@/components/games/CelebrationFX';
-import { playChime } from '@/lib/sound';
+import { useState } from 'react';
+import { Sparkles, Brush, PenTool, Grid, Play, Check, ArrowLeft } from 'lucide-react';
+import ArtStudioCanvas from '@/components/art/ArtStudioCanvas';
+import AnimatedCharacter from '@/components/AnimatedCharacter';
+import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
+import { playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
 
-const PALETTE = ['#183F3B', '#91C9B5', '#F6CE75', '#ECA99B', '#5AAFD6', '#C9634F', '#FFFFFF'];
+type StudioMode = 'life' | 'cbn' | 'trace' | 'free';
+type LifeSubjectId = 'boat' | 'butterfly' | 'dino' | 'fish' | 'rocket' | 'flower';
+
+const LIFE_SUBJECTS: {
+  id: LifeSubjectId;
+  label: string;
+  labelEs: string;
+  actionLabel: string;
+  actionLabelEs: string;
+  outlineSvg: string;
+  bgClass: string;
+  animStyle: string;
+}[] = [
+  {
+    id: 'boat',
+    label: 'River Boat',
+    labelEs: 'Bote del Río',
+    actionLabel: 'Sail Down the River!',
+    actionLabelEs: '¡Navegar por el Río!',
+    bgClass: 'from-[#BCE7F7] via-[#DFF4FC] to-[#87CEEB]',
+    animStyle: 'animate-[dr-breathe_2.2s_ease-in-out_infinite]',
+    outlineSvg: `<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg"><path d="M160 330 H600 L540 420 H220 Z" fill="none" stroke="#183F3B" stroke-width="6" stroke-linejoin="round"/><line x1="380" y1="330" x2="380" y2="100" stroke="#183F3B" stroke-width="7" stroke-linecap="round"/><path d="M380 110 L530 290 H380 Z" fill="none" stroke="#183F3B" stroke-width="6" stroke-linejoin="round"/><path d="M370 130 L250 290 H370 Z" fill="none" stroke="#183F3B" stroke-width="6" stroke-linejoin="round"/><circle cx="380" cy="375" r="22" fill="none" stroke="#183F3B" stroke-width="5"/></svg>`,
+  },
+  {
+    id: 'butterfly',
+    label: 'Butterfly',
+    labelEs: 'Mariposa',
+    actionLabel: 'Fly Through the Meadow!',
+    actionLabelEs: '¡Volar por el Prado!',
+    bgClass: 'from-[#FFF3D1] via-[#E8F7E4] to-[#DDF1DB]',
+    animStyle: 'animate-[dr-puddle-jump_2s_ease-in-out_infinite]',
+    outlineSvg: `<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg"><ellipse cx="380" cy="270" rx="24" ry="110" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="380" cy="145" r="26" fill="none" stroke="#183F3B" stroke-width="6"/><path d="M356 210 C220 90, 130 210, 220 290 C270 320, 340 290, 356 260 Z" fill="none" stroke="#183F3B" stroke-width="6"/><path d="M404 210 C540 90, 630 210, 540 290 C490 320, 420 290, 404 260 Z" fill="none" stroke="#183F3B" stroke-width="6"/><path d="M356 280 C230 300, 180 410, 280 420 C330 420, 356 350, 356 320 Z" fill="none" stroke="#183F3B" stroke-width="6"/><path d="M404 280 C530 300, 580 410, 480 420 C430 420, 404 350, 404 320 Z" fill="none" stroke="#183F3B" stroke-width="6"/></svg>`,
+  },
+  {
+    id: 'dino',
+    label: 'Dinosaur',
+    labelEs: 'Dinosaurio',
+    actionLabel: 'Stomp & Walk!',
+    actionLabelEs: '¡Caminar por el Bosque!',
+    bgClass: 'from-[#DDF1DB] via-[#FFF9EE] to-[#B7DFBE]',
+    animStyle: 'animate-[dr-puddle-jump_1.5s_ease-in-out_infinite]',
+    outlineSvg: `<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg"><ellipse cx="380" cy="280" rx="115" ry="90" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="480" cy="165" r="58" fill="none" stroke="#183F3B" stroke-width="6"/><path d="M268 300 Q175 315 155 260 Q215 270 268 265" fill="none" stroke="#183F3B" stroke-width="6"/><rect x="305" y="360" width="44" height="78" rx="16" fill="none" stroke="#183F3B" stroke-width="6"/><rect x="405" y="360" width="44" height="78" rx="16" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="496" cy="152" r="9" fill="#183F3B"/></svg>`,
+  },
+  {
+    id: 'fish',
+    label: 'River Fish',
+    labelEs: 'Pez del Río',
+    actionLabel: 'Swim in the Lagoon!',
+    actionLabelEs: '¡Nadar en la Laguna!',
+    bgClass: 'from-[#A8E1F5] via-[#C9EEFA] to-[#74C4E6]',
+    animStyle: 'animate-[dr-breathe_1.8s_ease-in-out_infinite]',
+    outlineSvg: `<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg"><ellipse cx="390" cy="260" rx="150" ry="95" fill="none" stroke="#183F3B" stroke-width="6"/><path d="M240 260 L140 175 V345 Z" fill="none" stroke="#183F3B" stroke-width="6" stroke-linejoin="round"/><circle cx="475" cy="235" r="16" fill="none" stroke="#183F3B" stroke-width="5"/><circle cx="479" cy="235" r="6" fill="#183F3B"/><path d="M350 168 Q390 105 440 168" fill="none" stroke="#183F3B" stroke-width="6"/></svg>`,
+  },
+  {
+    id: 'rocket',
+    label: 'Space Rocket',
+    labelEs: 'Cohete Espacial',
+    actionLabel: 'Blast Off!',
+    actionLabelEs: '¡Despegar!',
+    bgClass: 'from-[#183F3B] via-[#245A52] to-[#3B7C73]',
+    animStyle: 'animate-[dr-puddle-jump_1.3s_ease-in-out_infinite]',
+    outlineSvg: `<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg"><path d="M380 80 C445 160, 455 280, 440 370 H320 C305 280, 315 160, 380 80 Z" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="380" cy="215" r="40" fill="none" stroke="#183F3B" stroke-width="6"/><path d="M320 295 L255 380 H320 Z" fill="none" stroke="#183F3B" stroke-width="6" stroke-linejoin="round"/><path d="M440 295 L505 380 H440 Z" fill="none" stroke="#183F3B" stroke-width="6" stroke-linejoin="round"/><path d="M345 370 L380 455 L415 370" fill="none" stroke="#183F3B" stroke-width="6" stroke-linejoin="round"/></svg>`,
+  },
+  {
+    id: 'flower',
+    label: 'River Flower',
+    labelEs: 'Flor del Río',
+    actionLabel: 'Bloom & Sway!',
+    actionLabelEs: '¡Florecer!',
+    bgClass: 'from-[#FFF9EE] via-[#EAF7E8] to-[#DDF1DB]',
+    animStyle: 'animate-[dr-breathe_2.4s_ease-in-out_infinite]',
+    outlineSvg: `<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg"><line x1="380" y1="260" x2="380" y2="470" stroke="#183F3B" stroke-width="8" stroke-linecap="round"/><ellipse cx="325" cy="390" rx="45" ry="22" transform="rotate(-25 325 390)" fill="none" stroke="#183F3B" stroke-width="5"/><circle cx="380" cy="200" r="44" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="380" cy="120" r="42" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="456" cy="175" r="42" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="430" cy="260" r="42" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="330" cy="260" r="42" fill="none" stroke="#183F3B" stroke-width="6"/><circle cx="304" cy="175" r="42" fill="none" stroke="#183F3B" stroke-width="6"/></svg>`,
+  },
+];
+
+const TRACE_GUIDE_SVG = `<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg">
+  <path d="M80 130 Q180 55 280 130 T480 130 T680 130" fill="none" stroke="#91C9B5" stroke-width="10" stroke-dasharray="14 14" stroke-linecap="round"/>
+  <path d="M80 280 L190 210 L300 280 L410 210 L520 280 L650 210" fill="none" stroke="#5AAFD6" stroke-width="10" stroke-dasharray="12 12" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="190" cy="405" r="55" fill="none" stroke="#ECA99B" stroke-width="9" stroke-dasharray="10 12"/>
+  <rect x="340" y="350" width="110" height="110" rx="14" fill="none" stroke="#F6CE75" stroke-width="9" stroke-dasharray="10 12"/>
+  <polygon points="590,350 650,460 530,460" fill="none" stroke="#91C9B5" stroke-width="9" stroke-dasharray="10 12"/>
+</svg>`;
 
 const CBN_KEY = [
   { num: 1, color: '#5AAFD6', label: 'Sky Blue', labelEs: 'Azul' },
@@ -17,343 +104,206 @@ const CBN_KEY = [
   { num: 4, color: '#ECA99B', label: 'Coral Pink', labelEs: 'Coral' },
 ];
 
-type SceneId = 'dino' | 'boat' | 'rocket' | 'butterfly';
-
 export default function RainbowCoveGame({ config, onTrial, onComplete }: PlayableGameProps) {
   const es = config.language === 'es';
-  const defaultScene: SceneId = config.theme === 'dinosaurs' ? 'dino' : config.theme === 'space' ? 'rocket' : 'boat';
-  const [tab, setTab] = useState<'fill' | 'draw' | 'trace'>('fill');
-  const [scene, setScene] = useState<SceneId>(defaultScene);
-  const [brushColor, setBrushColor] = useState('#91C9B5');
-  const [brushSize, setBrushSize] = useState(12);
-  const [fills, setFills] = useState<Record<string, string>>({});
+  const [mode, setMode] = useState<StudioMode>('life');
+  const [subjectId, setSubjectId] = useState<LifeSubjectId>('boat');
+  const [snapshotUrl, setSnapshotUrl] = useState<string>('');
+  const [aliveView, setAliveView] = useState(false);
+  const [cbnFills, setCbnFills] = useState<Record<string, string>>({});
   const [selectedNum, setSelectedNum] = useState(1);
   const [burst, setBurst] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawingRef = useRef(false);
-  const historyRef = useRef<string[]>([]);
 
-  useEffect(() => {
-    if (tab !== 'draw' && tab !== 'trace') return;
-    const c = canvasRef.current;
-    if (!c) return;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, c.width, c.height);
-    if (tab === 'trace') {
-      ctx.save();
-      ctx.strokeStyle = '#91C9B5';
-      ctx.lineWidth = 6;
-      ctx.setLineDash([4, 14]);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (let x = 40; x <= 560; x += 4) {
-        const y = 105 + Math.sin((x - 40) / 38) * 42;
-        if (x === 40) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      ctx.beginPath();
-      for (let x = 40; x <= 560; x += 6) {
-        const y = 235 + (Math.floor((x - 40) / 60) % 2 === 0 ? -24 : 24);
-        if (x === 40) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-    historyRef.current = [c.toDataURL()];
-  }, [tab]);
+  const subject = LIFE_SUBJECTS.find((s) => s.id === subjectId) ?? LIFE_SUBJECTS[0];
 
-  const startStroke = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const c = canvasRef.current;
-    if (!c) return;
-    const rect = c.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * c.width;
-    const y = ((e.clientY - rect.top) / rect.height) * c.height;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    drawingRef.current = true;
-    ctx.strokeStyle = brushColor;
-    ctx.lineWidth = brushSize;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x, y);
+  const handleBringToLife = () => {
+    playChime('celebrate', config.soundEnabled);
+    setBurst(true);
+    setAliveView(true);
+    onTrial('independent', undefined, `Bring My Art to Life: ${subject.label}`);
+    speakPrompt(es ? `¡Mira tu ${subject.labelEs} cobrar vida!` : `Look! Your ${subject.label} came to life!`, config.language, config.soundEnabled);
+    setTimeout(() => setBurst(false), 1200);
   };
 
-  const moveStroke = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current) return;
-    const c = canvasRef.current;
-    if (!c) return;
-    const rect = c.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * c.width;
-    const y = ((e.clientY - rect.top) / rect.height) * c.height;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    ctx.lineTo(x, y);
-    ctx.stroke();
-  };
-
-  const endStroke = () => {
-    if (!drawingRef.current) return;
-    drawingRef.current = false;
-    const c = canvasRef.current;
-    if (c) historyRef.current.push(c.toDataURL());
-  };
-
-  const undo = () => {
-    const c = canvasRef.current;
-    if (!c || historyRef.current.length <= 1) return;
-    historyRef.current.pop();
-    const img = new Image();
-    img.onload = () => {
-      const ctx = c.getContext('2d');
-      ctx?.clearRect(0, 0, c.width, c.height);
-      ctx?.drawImage(img, 0, 0);
-    };
-    img.src = historyRef.current[historyRef.current.length - 1];
-  };
-
-  const fillRegion = (id: string, expectedNum: number, totalRegions: number) => {
-    const key = `${scene}:${id}`;
+  const tapCbnZone = (zoneId: string, expectedNum: number) => {
     const picked = CBN_KEY.find((k) => k.num === selectedNum)!;
-    const nextFills = { ...fills, [key]: picked.color };
-    setFills(nextFills);
     if (selectedNum === expectedNum) {
       playChime('pop', config.soundEnabled);
-      onTrial('independent', undefined, `Color-by-number ${scene}:${id}`);
+      setCbnFills((prev) => ({ ...prev, [zoneId]: picked.color }));
+      onTrial('independent', undefined, `Color-by-number #${expectedNum}`);
     } else {
-      playChime('tap', config.soundEnabled);
-      onTrial('prompted', undefined, 'Creative color choice');
+      playChime('tryAgain', config.soundEnabled);
+      onTrial('incorrect');
     }
-    const filledCount = Object.keys(nextFills).filter((k) => k.startsWith(`${scene}:`)).length;
-    if (filledCount >= totalRegions) {
-      setBurst(true);
-      playChime('celebrate', config.soundEnabled);
-      setTimeout(() => setBurst(false), 700);
-    }
-  };
-
-  const f = (id: string, fallback = '#FFFFFF') => fills[`${scene}:${id}`] ?? fallback;
-
-  const printStudio = () => {
-    const win = window.open('', '_blank');
-    if (!win) return;
-    if (tab === 'fill') {
-      const svg = document.getElementById('rainbow-cove-svg')?.outerHTML ?? '';
-      win.document.write(`<!doctype html><html><body style="margin:24px;text-align:center">${svg}<p style="font-family:sans-serif;color:#666;font-size:12px">DoodleRaft Rainbow Cove printable</p></body></html>`);
-    } else {
-      const url = canvasRef.current?.toDataURL() ?? '';
-      win.document.write(`<!doctype html><html><body style="margin:24px;text-align:center"><img src="${url}" style="max-width:100%;border:1px solid #ccc"/></body></html>`);
-    }
-    win.document.close();
-    win.print();
   };
 
   return (
-    <div className="rounded-[2rem] bg-gradient-to-b from-coral-50 via-cream-50 to-mint-50 p-5 sm:p-8 border-4 border-white shadow-float space-y-5">
+    <div className="rounded-[2rem] bg-gradient-to-b from-[#E5F6FD] via-[#FFF9EE] to-[#DDF1DB]/60 border-4 border-white shadow-float p-4 sm:p-6 space-y-4 relative overflow-hidden">
       <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-cream-300 shadow-soft">
-          {([
-            ['fill', Paintbrush, es ? 'Color por número' : 'Color-by-Number'],
-            ['draw', Sparkles, es ? 'Dibujo libre' : 'Free Draw'],
-            ['trace', PenTool, es ? 'Trazar caminos' : 'Tracing Paths'],
-          ] as const).map(([id, Icon, label]) => (
+        <div className="flex items-center gap-3">
+          <AnimatedCharacter id="finn" size="md" mood={aliveView ? 'cheering' : 'happy'} reduceMotion={config.reduceMotion} />
+          <SpeechBubble
+            speaker="Finn the Fox"
+            text={
+              mode === 'life'
+                ? (es ? `¡Colorea tu ${subject.labelEs} y míralo cobrar vida!` : `Color your ${subject.label}, then tap Bring to Life!`)
+                : mode === 'cbn'
+                  ? (es ? 'Empareja cada número con su color.' : 'Match each number with its color!')
+                  : mode === 'trace'
+                    ? (es ? 'Traza las líneas punteadas sin borrar la guía.' : 'Trace the dashed paths — guide lines stay protected!')
+                    : (es ? '¡Crea tu propia obra de arte!' : 'Paint anything you imagine!')
+            }
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => onComplete(es ? '¡Obra de arte completada en Cala Arcoíris!' : 'Completed Rainbow Cove Art Studio session!')}
+          className="btn-honey px-4 py-2.5 min-h-[44px] text-xs"
+        >
+          <Check className="w-4 h-4" /> {es ? 'Guardar y terminar' : 'Finish & Save'}
+        </button>
+      </div>
+
+      {/* Mode Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'life', label: es ? 'Dar Vida al Arte' : 'Bring Art to Life', icon: Sparkles },
+          { id: 'cbn', label: es ? 'Color por Número' : 'Color by Number', icon: Grid },
+          { id: 'trace', label: es ? 'Trazado Guiado' : 'Guided Tracing', icon: PenTool },
+          { id: 'free', label: es ? 'Dibujo Libre' : 'Free Draw', icon: Brush },
+        ].map((t) => {
+          const Icon = t.icon;
+          const active = mode === t.id;
+          return (
             <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                tab === id ? 'bg-forest-700 text-cream-50' : 'text-forest-600 hover:bg-cream-100'
+              key={t.id}
+              type="button"
+              onClick={() => { setMode(t.id as StudioMode); setAliveView(false); }}
+              className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 border-2 transition ${
+                active ? 'bg-forest-700 text-ivory border-forest-700 shadow-sm' : 'bg-white/95 text-forest-700 border-cream-300'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" /> {label}
+              <Icon className="w-4 h-4" /> {t.label}
             </button>
-          ))}
-        </div>
+          );
+        })}
+      </div>
 
-        <div className="flex items-center gap-2">
-          {tab === 'fill' && (
-            <div className="flex gap-1 bg-white p-1 rounded-2xl border border-cream-300">
-              {([
-                ['dino', '🦕 Dino'],
-                ['boat', '⛵ Boat'],
-                ['rocket', '🚀 Rocket'],
-                ['butterfly', '🦋 Butterfly'],
-              ] as const).map(([id, label]) => (
+      {/* Mode 1: Bring My Art to Life */}
+      {mode === 'life' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex flex-wrap gap-1.5">
+              {LIFE_SUBJECTS.map((s) => (
                 <button
-                  key={id}
-                  onClick={() => setScene(id)}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-bold transition ${scene === id ? 'bg-honey-300 text-forest-900' : 'text-forest-600 hover:bg-cream-100'}`}
+                  key={s.id}
+                  type="button"
+                  onClick={() => { setSubjectId(s.id); setAliveView(false); setSnapshotUrl(''); }}
+                  className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    subjectId === s.id ? 'bg-honey-300 text-forest-900 border-honey-400' : 'bg-white/90 text-forest-700 border-cream-300'
+                  }`}
                 >
-                  {label}
+                  {es ? s.labelEs : s.label}
                 </button>
               ))}
             </div>
-          )}
-          <button onClick={printStudio} className="btn-secondary text-xs">
-            <Printer className="w-4 h-4" /> {es ? 'Imprimir' : 'Print'}
-          </button>
-        </div>
-      </div>
 
-      {tab === 'fill' ? (
-        <div className="grid md:grid-cols-4 gap-5 items-center">
-          <div className="space-y-2.5 bg-white rounded-3xl p-4 border-2 border-cream-300 shadow-soft">
-            <div className="label">{es ? 'Elige un color' : 'Pick a Color'}</div>
-            {CBN_KEY.map((k) => (
-              <button
-                key={k.num}
-                onClick={() => setSelectedNum(k.num)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl border-2 text-sm font-bold transition ${
-                  selectedNum === k.num ? 'border-forest-800 bg-cream-100 scale-[1.03] shadow-soft' : 'border-cream-200 hover:border-forest-400'
-                }`}
-              >
-                <span className="w-8 h-8 rounded-full border-2 border-forest-800/20 grid place-items-center text-sm font-black text-forest-900" style={{ backgroundColor: k.color }}>
-                  {k.num}
+            {!aliveView ? (
+              <button type="button" onClick={handleBringToLife} className="btn-honey px-5 py-2.5 min-h-[44px] text-xs">
+                <Play className="w-4 h-4 fill-forest-900" /> {es ? subject.actionLabelEs : subject.actionLabel}
+              </button>
+            ) : (
+              <button type="button" onClick={() => setAliveView(false)} className="btn-secondary px-4 py-2.5 min-h-[44px] text-xs">
+                <ArrowLeft className="w-4 h-4" /> {es ? 'Seguir coloreando' : 'Back to Coloring'}
+              </button>
+            )}
+          </div>
+
+          {aliveView ? (
+            <div className={`rounded-3xl bg-gradient-to-b ${subject.bgClass} border-4 border-white shadow-float h-[360px] relative overflow-hidden flex items-center justify-center`}>
+              <div className={`relative w-80 h-60 flex items-center justify-center ${config.reduceMotion ? '' : subject.animStyle}`}>
+                <div className="absolute inset-0" dangerouslySetInnerHTML={{ __html: subject.outlineSvg }} />
+                {snapshotUrl && (
+                  <img
+                    src={snapshotUrl}
+                    alt={`Child-colored ${subject.label}`}
+                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                  />
+                )}
+              </div>
+              <div className="absolute bottom-4 inset-x-0 text-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-4 py-1.5 text-xs font-extrabold text-forest-800 shadow-sm">
+                  <Sparkles className="w-4 h-4 text-honey-500" />
+                  {es ? `¡Tu ${subject.labelEs} está vivo!` : `Your colored ${subject.label} is alive!`}
                 </span>
-                <span>{es ? k.labelEs : k.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="md:col-span-3 bg-white rounded-3xl p-4 border-2 border-cream-300 shadow-card">
-            <svg id="rainbow-cove-svg" viewBox="0 0 600 340" className="w-full h-auto rounded-2xl cursor-pointer">
-              {scene === 'dino' && (
-                <g>
-                  <rect x="0" y="0" width="600" height="260" fill={f('sky', '#FDFCF9')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('sky', 1, 5)} />
-                  <text x="64" y="55" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">1</text>
-                  <path d="M0 260 Q300 220 600 260 L600 340 L0 340 Z" fill={f('ground', '#F8F6EF')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('ground', 3, 5)} />
-                  <text x="90" y="310" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">3</text>
-                  {/* Cute Dino body & neck */}
-                  <path d="M180 265 Q175 185 265 185 Q325 185 335 125 Q340 70 395 75 Q435 80 430 115 Q425 140 385 140 Q375 215 390 265 L350 265 L350 230 L300 230 L300 265 L250 265 L250 230 L215 230 L215 265 Z" fill={f('body')} stroke="#183F3B" strokeWidth="3.5" strokeLinejoin="round" onClick={() => fillRegion('body', 2, 5)} />
-                  <text x="275" y="218" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">2</text>
-                  {/* Dino belly */}
-                  <ellipse cx="322" cy="200" rx="34" ry="24" fill={f('belly')} stroke="#183F3B" strokeWidth="2.8" onClick={() => fillRegion('belly', 3, 5)} />
-                  <text x="316" y="208" fontSize="22" fontWeight="900" fill="#183F3B" pointerEvents="none">3</text>
-                  {/* Cute back spikes */}
-                  <polygon points="215,185 230,158 245,185" fill={f('spikes')} stroke="#183F3B" strokeWidth="2.8" onClick={() => fillRegion('spikes', 4, 5)} />
-                  <polygon points="255,183 272,155 288,183" fill={f('spikes')} stroke="#183F3B" strokeWidth="2.8" onClick={() => fillRegion('spikes', 4, 5)} />
-                  <text x="266" y="178" fontSize="16" fontWeight="900" fill="#183F3B" pointerEvents="none">4</text>
-                  <circle cx="400" cy="100" r="4.5" fill="#183F3B" pointerEvents="none" />
-                  <path d="M398 115 Q408 122 418 114" stroke="#183F3B" strokeWidth="2.5" fill="none" strokeLinecap="round" pointerEvents="none" />
-                </g>
-              )}
-
-              {scene === 'rocket' && (
-                <g>
-                  <rect x="0" y="0" width="600" height="340" fill={f('space', '#FDFCF9')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('space', 1, 5)} />
-                  <text x="58" y="60" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">1</text>
-                  <circle cx="130" cy="115" r="36" fill={f('planet')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('planet', 3, 5)} />
-                  <text x="122" y="124" fontSize="22" fontWeight="900" fill="#183F3B" pointerEvents="none">3</text>
-                  {/* Fins */}
-                  <polygon points="245,215 200,275 255,255" fill={f('fins')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('fins', 4, 5)} />
-                  <polygon points="355,215 400,275 345,255" fill={f('fins')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('fins', 4, 5)} />
-                  <text x="215" y="258" fontSize="18" fontWeight="900" fill="#183F3B" pointerEvents="none">4</text>
-                  {/* Rocket body */}
-                  <path d="M300 45 Q365 110 355 255 L245 255 Q235 110 300 45 Z" fill={f('rocket')} stroke="#183F3B" strokeWidth="3.5" onClick={() => fillRegion('rocket', 2, 5)} />
-                  <text x="292" y="228" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">2</text>
-                  {/* Window */}
-                  <circle cx="300" cy="145" r="28" fill={f('window')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('window', 3, 5)} />
-                  <text x="292" y="153" fontSize="22" fontWeight="900" fill="#183F3B" pointerEvents="none">3</text>
-                </g>
-              )}
-
-              {scene === 'butterfly' && (
-                <g>
-                  <rect x="0" y="0" width="600" height="340" fill={f('sky', '#FDFCF9')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('sky', 1, 4)} />
-                  <text x="58" y="55" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">1</text>
-                  <ellipse cx="215" cy="135" rx="75" ry="56" fill={f('topwing')} stroke="#183F3B" strokeWidth="3.2" onClick={() => fillRegion('topwing', 4, 4)} />
-                  <ellipse cx="385" cy="135" rx="75" ry="56" fill={f('topwing')} stroke="#183F3B" strokeWidth="3.2" onClick={() => fillRegion('topwing', 4, 4)} />
-                  <text x="206" y="143" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">4</text>
-                  <ellipse cx="230" cy="235" rx="56" ry="44" fill={f('botwing')} stroke="#183F3B" strokeWidth="3.2" onClick={() => fillRegion('botwing', 3, 4)} />
-                  <ellipse cx="370" cy="235" rx="56" ry="44" fill={f('botwing')} stroke="#183F3B" strokeWidth="3.2" onClick={() => fillRegion('botwing', 3, 4)} />
-                  <text x="220" y="242" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">3</text>
-                  <rect x="284" y="95" width="32" height="170" rx="16" fill={f('body')} stroke="#183F3B" strokeWidth="3.2" onClick={() => fillRegion('body', 2, 4)} />
-                  <text x="293" y="185" fontSize="22" fontWeight="900" fill="#183F3B" pointerEvents="none">2</text>
-                  <circle cx="294" cy="115" r="3" fill="#183F3B" pointerEvents="none" />
-                  <circle cx="306" cy="115" r="3" fill="#183F3B" pointerEvents="none" />
-                </g>
-              )}
-
-              {scene === 'boat' && (
-                <g>
-                  <rect x="0" y="0" width="600" height="230" fill={f('sky', '#FDFCF9')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('sky', 1, 5)} />
-                  <text x="72" y="62" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">1</text>
-                  <circle cx="500" cy="76" r="42" fill={f('sun')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('sun', 3, 5)} />
-                  <text x="492" y="84" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">3</text>
-                  <path d="M0 230 Q180 175 360 230 L600 230 L600 340 L0 340 Z" fill={f('hill', '#F8F6EF')} stroke="#183F3B" strokeWidth="3" onClick={() => fillRegion('hill', 2, 5)} />
-                  <text x="112" y="286" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">2</text>
-                  <polygon points="300,72 300,200 412,200" fill={f('sail')} stroke="#183F3B" strokeWidth="3.2" onClick={() => fillRegion('sail', 4, 5)} />
-                  <text x="330" y="172" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">4</text>
-                  <path d="M226 212 L424 212 L392 262 L258 262 Z" fill={f('hull')} stroke="#183F3B" strokeWidth="3.2" onClick={() => fillRegion('hull', 3, 5)} />
-                  <text x="318" y="245" fontSize="24" fontWeight="900" fill="#183F3B" pointerEvents="none">3</text>
-                </g>
-              )}
-            </svg>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3 flex-wrap bg-white rounded-2xl px-4 py-2.5 border border-cream-300 shadow-soft">
-            <div className="flex items-center gap-2 flex-wrap">
-              {PALETTE.map((col) => (
-                <button
-                  key={col}
-                  onClick={() => setBrushColor(col)}
-                  aria-label={`Color ${col}`}
-                  className={`w-9 h-9 rounded-full border-2 transition ${brushColor === col ? 'border-forest-800 scale-110 ring-2 ring-mint-300' : 'border-cream-300'}`}
-                  style={{ backgroundColor: col }}
-                />
-              ))}
-              <input type="range" min={4} max={28} value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} className="w-24 accent-forest-700 ml-2" aria-label="Brush size" />
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button onClick={undo} className="btn-secondary !py-1.5 text-xs"><Undo2 className="w-3.5 h-3.5" /> Undo</button>
-              <button
-                onClick={() => {
-                  const ctx = canvasRef.current?.getContext('2d');
-                  if (ctx && canvasRef.current) {
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.fillRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-                  }
-                }}
-                className="btn-secondary !py-1.5 text-xs"
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Clear
-              </button>
-            </div>
-          </div>
-
-          <canvas
-            ref={canvasRef}
-            width={600}
-            height={300}
-            onPointerDown={startStroke}
-            onPointerMove={moveStroke}
-            onPointerUp={endStroke}
-            onPointerLeave={endStroke}
-            className="w-full bg-white rounded-3xl border-2 border-cream-300 shadow-card touch-none cursor-crosshair"
-          />
+          ) : (
+            <ArtStudioCanvas
+              outlineSvg={subject.outlineSvg}
+              reduceMotion={config.reduceMotion}
+              simplifiedDefault={config.reduceMotion}
+              onStrokeComplete={() => onTrial('independent', undefined, `Colored ${subject.label}`)}
+              onSnapshot={setSnapshotUrl}
+              title={`doodleraft-${subject.id}`}
+            />
+          )}
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
-        <p className="text-[11px] text-forest-500">
-          {es
-            ? 'Nota: El dibujo en pantalla táctil no mide agarre físico del lápiz ni escritura en papel.'
-            : 'Note: Touchscreen art supports visual-motor play — it does not measure physical pencil grasp or paper handwriting.'}
-        </p>
-        <button
-          onClick={() => onComplete(`Rainbow Cove ${tab} (${scene}) completed`)}
-          className="btn-primary text-sm"
-        >
-          <Check className="w-4 h-4" /> {es ? 'Guardar obra de arte' : 'Save Artwork & Finish'}
-        </button>
-      </div>
+      {/* Mode 2: Color By Number */}
+      {mode === 'cbn' && (
+        <div className="card p-5 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {CBN_KEY.map((k) => (
+              <button
+                key={k.num}
+                type="button"
+                onClick={() => setSelectedNum(k.num)}
+                className={`min-h-[44px] px-4 py-2 rounded-2xl border-2 text-xs font-extrabold inline-flex items-center gap-2 ${
+                  selectedNum === k.num ? 'border-forest-800 ring-2 ring-honey-300 bg-white' : 'border-cream-300 bg-cream-50'
+                }`}
+              >
+                <span style={{ backgroundColor: k.color }} className="w-5 h-5 rounded-full border border-forest-800/30" />
+                #{k.num} {es ? k.labelEs : k.label}
+              </button>
+            ))}
+          </div>
+          <svg viewBox="0 0 420 260" className="w-full max-w-lg mx-auto rounded-2xl bg-white border-2 border-cream-300">
+            <rect x="0" y="0" width="420" height="175" fill={cbnFills.sky ?? '#F8FAFC'} onClick={() => tapCbnZone('sky', 1)} className="cursor-pointer" />
+            <text x="50" y="45" fontSize="18" fontWeight="bold" fill="#183F3B" pointerEvents="none">1</text>
+            <rect x="0" y="175" width="420" height="85" fill={cbnFills.water ?? '#F1F5F9'} onClick={() => tapCbnZone('water', 2)} className="cursor-pointer" />
+            <text x="50" y="220" fontSize="18" fontWeight="bold" fill="#183F3B" pointerEvents="none">2</text>
+            <path d="M120 175 H300 L275 215 H145 Z" fill={cbnFills.hull ?? '#FFFFFF'} stroke="#183F3B" strokeWidth="4" onClick={() => tapCbnZone('hull', 4)} className="cursor-pointer" />
+            <text x="205" y="200" fontSize="18" fontWeight="bold" fill="#183F3B" pointerEvents="none">4</text>
+            <path d="M210 45 L295 160 H210 Z" fill={cbnFills.sail ?? '#FFFFFF'} stroke="#183F3B" strokeWidth="4" onClick={() => tapCbnZone('sail', 3)} className="cursor-pointer" />
+            <text x="235" y="130" fontSize="18" fontWeight="bold" fill="#183F3B" pointerEvents="none">3</text>
+          </svg>
+        </div>
+      )}
+
+      {/* Mode 3: Guided Tracing */}
+      {mode === 'trace' && (
+        <ArtStudioCanvas
+          outlineSvg={TRACE_GUIDE_SVG}
+          reduceMotion={config.reduceMotion}
+          simplifiedDefault={config.reduceMotion}
+          onStrokeComplete={() => onTrial('independent', undefined, 'Guided tracing stroke')}
+          title="doodleraft-tracing"
+        />
+      )}
+
+      {/* Mode 4: Free Draw */}
+      {mode === 'free' && (
+        <ArtStudioCanvas
+          reduceMotion={config.reduceMotion}
+          simplifiedDefault={config.reduceMotion}
+          onStrokeComplete={() => onTrial('independent', undefined, 'Free draw stroke')}
+          title="doodleraft-freedraw"
+        />
+      )}
     </div>
   );
 }

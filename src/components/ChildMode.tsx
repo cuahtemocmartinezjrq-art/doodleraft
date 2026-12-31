@@ -9,27 +9,14 @@ import { useState } from 'react';
 import { Lock, Play, Star, Volume2, Compass, Pause } from 'lucide-react';
 import { WORLD_LOCATIONS, getCatalogGame } from '@/lib/gameCatalog';
 import { createDefaultGameConfig } from '@/lib/goalToPlay';
-import { type CharacterId } from '@/lib/characters';
 import { useStudio } from '@/lib/store';
 import { useSettings } from '@/lib/settings';
 import { speakPrompt } from '@/lib/sound';
 import { BrandMark } from '@/components/Mascots';
 import { StorybookCharacter, WorldScene } from '@/components/StorybookArt';
 import { CharacterPortrait } from '@/components/AnimatedCharacter';
-
-const base = import.meta.env.BASE_URL;
-
-function characterForItem(title: string, gameId?: string): CharacterId {
-  const l = `${title} ${gameId ?? ''}`.toLowerCase();
-  if (l.includes('dress')) return 'daisy';
-  if (l.includes('morning') || l.includes('routine') || l.includes('laundry')) return 'toby';
-  if (l.includes('market') || l.includes('kitchen')) return 'willow';
-  if (l.includes('rescue') || l.includes('trail') || l.includes('memory')) return 'pip';
-  if (l.includes('rainbow') || l.includes('art') || l.includes('builder')) return 'finn';
-  if (l.includes('speech') || l.includes('language')) return 'luna';
-  if (l.includes('friend') || l.includes('calm') || l.includes('feel')) return 'benny';
-  return 'ollie';
-}
+import { getCharacterForActivity } from '@/lib/activityRegistry';
+import { ART_ASSETS } from '@/lib/artAssets';
 
 export default function ChildMode() {
   const { activePatient, activePlan, launchGame, setMode, stickersEarned } = useStudio();
@@ -69,7 +56,7 @@ export default function ChildMode() {
       <div className="absolute inset-0">
         <WorldScene theme={activePatient.preferredTheme === 'garden' ? 'woodland' : activePatient.preferredTheme} />
         <img
-          src={`${base}art/child-river-map.jpg`}
+          src={ART_ASSETS.childRiverMap}
           alt=""
           className="absolute inset-0 w-full h-full object-cover"
         />
@@ -129,7 +116,7 @@ export default function ChildMode() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 my-auto pb-24">
             {WORLD_LOCATIONS.map((loc, idx) => {
               const firstGame = getCatalogGame(loc.gameIds[0]);
-              const charId = characterForItem(loc.name, firstGame?.id);
+              const charId = getCharacterForActivity(loc.name, firstGame?.id);
               return (
                 <button
                   key={loc.id}
@@ -162,7 +149,7 @@ export default function ChildMode() {
               </div>
             ) : (
               adventureItems.map((item, idx) => {
-                const charId = characterForItem(item.title, item.gameConfig?.gameId);
+                const charId = getCharacterForActivity(item.title, item.gameConfig?.gameId);
                 const alignRight = idx % 2 === 1;
                 const hasNext = idx < adventureItems.length - 1;
                 return (

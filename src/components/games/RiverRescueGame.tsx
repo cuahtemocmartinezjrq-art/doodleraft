@@ -9,6 +9,7 @@ import { WorldScene } from '@/components/StorybookArt';
 import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
+import { ART_ASSETS } from '@/lib/artAssets';
 import type { PlayableGameProps } from '@/components/games/types';
 import type { ThemeId } from '@/lib/gameCatalog';
 
@@ -164,7 +165,12 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => speakPrompt(speech, config.language, true)} className="btn-secondary !py-2 !px-3 text-xs rounded-full" title="Hear Pip">
+          <button
+            type="button"
+            onClick={() => speakPrompt(speech, config.language, true)}
+            className="btn-secondary !py-2 !px-3 text-xs rounded-full min-h-[44px]"
+            title="Hear Pip"
+          >
             <Volume2 className="w-4 h-4" />
           </button>
           <span className="badge bg-mint-200 text-forest-900 text-xs sm:text-sm py-1.5 px-3">
@@ -182,7 +188,7 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
           className="absolute inset-0"
         />
         <img
-          src="/doodleraft/art/river-rescue.jpg"
+          src={ART_ASSETS.riverRescue}
           alt="River Rescue illustrated environment"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-85 pointer-events-none"
           onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}

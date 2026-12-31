@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { SettingsProvider, useSettings } from '@/lib/settings';
 import { StudioProvider, useStudio } from '@/lib/store';
+import { ART_ASSETS } from '@/lib/artAssets';
 import { BrandMark } from '@/components/Mascots';
 import GameHost from '@/components/GameHost';
 import ChildMode from '@/components/ChildMode';
@@ -79,15 +80,13 @@ function Shell() {
     );
   }
 
-  const base = import.meta.env.BASE_URL;
-
   return (
     <div className={`${rootClass} flex bg-ivory text-forest-800 relative`}>
       {/* Shared Illustrated Storybook World Backdrop (soft atmospheric wash) */}
       {!settings.a11y.ageNeutralTheme && !settings.a11y.lowStimulation && (
         <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
           <img
-            src={`${base}art/child-river-map.jpg`}
+            src={ART_ASSETS.childRiverMap}
             alt=""
             className="w-full h-full object-cover opacity-[0.11]"
           />

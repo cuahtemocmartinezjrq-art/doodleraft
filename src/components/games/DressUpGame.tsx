@@ -1,345 +1,534 @@
-/* Flagship Game 1: DoodleRaft Dress-Up Adventure (BabyBus-inspired iPad Edition)
- * Features Ollie the Otter with live speech bubbles, natural voice replay,
- * tap-or-drag clothing cards, interactive zipper/buckle fasteners, and SparkleBurst FX. */
+/* Flagship Game 1: DoodleRaft Dress-Up Adventure (Phase 3 Complete Rebuild)
+ * - Features full-body animated Daisy the Dinosaur (<DaisyFullBodyRig />)
+ * - Daisy begins completely bare of weather-specific clothing
+ * - Illustrated weather environments (Rainy Day with clouds/rain/puddles, Snowy, Sunny Beach, Windy, Bedtime, School, Swimming, Birthday, Cold)
+ * - True pointer drag-and-drop (Daisy raises her arms while dragging!) + tap-to-place + keyboard accessibility
+ * - Real-time garment attachment on Daisy's body, interactive upward zipper & buttons, and puddle-jumping celebration! */
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, Sparkles, Sun, CloudRain, Snowflake, Volume2 } from 'lucide-react';
-import AnimatedCharacter from '@/components/AnimatedCharacter';
+import { Check, Sparkles, Sun, CloudRain, Snowflake, Wind, Moon, Backpack, Waves, PartyPopper, Volume2, Hand } from 'lucide-react';
+import DaisyFullBodyRig, { type DaisyMood, type DaisyWornLayers } from '@/components/characters/DaisyFullBodyRig';
 import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
-import { pickLine, playChime, speakPrompt } from '@/lib/sound';
+import { playChime, speakPrompt } from '@/lib/sound';
+import { ART_ASSETS } from '@/lib/artAssets';
 import type { PlayableGameProps } from '@/components/games/types';
 
-type WeatherId = 'sunny' | 'rainy' | 'snowy';
+type ScenarioId = 'rainy' | 'snowy' | 'sunny' | 'windy' | 'bedtime' | 'school' | 'swimming' | 'party' | 'cold';
 
-interface ClothingItem {
+interface ClothingOption {
   id: string;
   label: string;
   labelEs: string;
-  emoji: string;
-  slot: 'top' | 'hat' | 'boots' | 'sunglasses' | 'backpack';
-  forWeather: WeatherId[];
+  artId: string;
+  slot: keyof DaisyWornLayers;
+  value: string | boolean;
+  forScenarios: ScenarioId[];
+  wrongReason?: string;
+  wrongReasonEs?: string;
 }
 
-const ITEMS: ClothingItem[] = [
-  { id: 'tshirt', label: 'T-Shirt', labelEs: 'Camiseta', emoji: '👕', slot: 'top', forWeather: ['sunny'] },
-  { id: 'raincoat', label: 'Raincoat', labelEs: 'Impermeable', emoji: '🧥', slot: 'top', forWeather: ['rainy'] },
-  { id: 'coat', label: 'Winter Coat', labelEs: 'Abrigo', emoji: '🧣', slot: 'top', forWeather: ['snowy'] },
-  { id: 'sunhat', label: 'Sun Hat', labelEs: 'Sombrero', emoji: '👒', slot: 'hat', forWeather: ['sunny'] },
-  { id: 'rainhat', label: 'Rain Hat', labelEs: 'Gorro Lluvia', emoji: '⛑️', slot: 'hat', forWeather: ['rainy'] },
-  { id: 'beanie', label: 'Warm Beanie', labelEs: 'Gorro', emoji: '🧶', slot: 'hat', forWeather: ['snowy'] },
-  { id: 'boots', label: 'Rain Boots', labelEs: 'Botas', emoji: '🥾', slot: 'boots', forWeather: ['rainy', 'snowy'] },
-  { id: 'sunglasses', label: 'Sunglasses', labelEs: 'Gafas', emoji: '🕶️', slot: 'sunglasses', forWeather: ['sunny'] },
-  { id: 'backpack', label: 'Adventure Pack', labelEs: 'Mochila', emoji: '🎒', slot: 'backpack', forWeather: ['sunny', 'rainy', 'snowy'] },
+const CLOTHING_OPTIONS: ClothingOption[] = [
+  { id: 'raincoat', label: 'Yellow Raincoat', labelEs: 'Impermeable Amarillo', artId: 'raincoat', slot: 'top', value: 'raincoat', forScenarios: ['rainy'] },
+  { id: 'boots', label: 'Rain Boots', labelEs: 'Botas de Lluvia', artId: 'boots', slot: 'footwear', value: 'boots', forScenarios: ['rainy', 'snowy', 'cold'] },
+  { id: 'rainhat', label: 'Rain Hat', labelEs: 'Gorro de Lluvia', artId: 'rainhat', slot: 'hat', value: 'rainhat', forScenarios: ['rainy'] },
+  { id: 'umbrella', label: 'Umbrella', labelEs: 'Paraguas', artId: 'sunhat', slot: 'hand', value: 'umbrella', forScenarios: ['rainy'] },
+  { id: 'tshirt', label: 'T-Shirt', labelEs: 'Camiseta', artId: 'tshirt', slot: 'top', value: 'tshirt', forScenarios: ['sunny'], wrongReason: 'A T-shirt will get soaked in the rain!', wrongReasonEs: '¡Una camiseta se mojaría!' },
+  { id: 'sunglasses', label: 'Sunglasses', labelEs: 'Gafas de Sol', artId: 'sunglasses', slot: 'eyewear', value: 'sunglasses', forScenarios: ['sunny', 'swimming'], wrongReason: 'Those sunglasses are great for sunshine! What could help keep me dry?', wrongReasonEs: '¡Esas gafas son para el sol! ¿Qué me ayuda a mantenerme seca?' },
+  { id: 'coat', label: 'Winter Coat', labelEs: 'Abrigo de Invierno', artId: 'coat', slot: 'top', value: 'coat', forScenarios: ['snowy', 'cold'] },
+  { id: 'beanie', label: 'Warm Beanie', labelEs: 'Gorro Caliente', artId: 'beanie', slot: 'hat', value: 'beanie', forScenarios: ['snowy', 'cold'] },
+  { id: 'sunhat', label: 'Sun Hat', labelEs: 'Sombrero de Sol', artId: 'sunhat', slot: 'hat', value: 'sunhat', forScenarios: ['sunny'] },
+  { id: 'sandals', label: 'Sandals', labelEs: 'Sandalias', artId: 'boots', slot: 'footwear', value: 'sandals', forScenarios: ['sunny', 'swimming'], wrongReason: 'Sandals let water and cold toes get wet!', wrongReasonEs: '¡Las sandalias dejan entrar el agua!' },
+  { id: 'windbreaker', label: 'Windbreaker', labelEs: 'Cortavientos', artId: 'raincoat', slot: 'top', value: 'windbreaker', forScenarios: ['windy'] },
+  { id: 'sneakers', label: 'Sneakers', labelEs: 'Tenis', artId: 'boots', slot: 'footwear', value: 'sneakers', forScenarios: ['windy', 'school', 'party'] },
+  { id: 'backpack', label: 'School Pack', labelEs: 'Mochila', artId: 'backpack', slot: 'backpack', value: true, forScenarios: ['school', 'windy'] },
+  { id: 'pajamas', label: 'Pajamas', labelEs: 'Pijama', artId: 'tshirt', slot: 'top', value: 'pajamas', forScenarios: ['bedtime'] },
+  { id: 'sleepcap', label: 'Sleep Cap', labelEs: 'Gorro de Dormir', artId: 'beanie', slot: 'hat', value: 'sleepcap', forScenarios: ['bedtime'] },
+  { id: 'slippers', label: 'Cozy Slippers', labelEs: 'Pantuflas', artId: 'boots', slot: 'footwear', value: 'slippers', forScenarios: ['bedtime'] },
+  { id: 'uniform', label: 'School Shirt', labelEs: 'Camisa Escolar', artId: 'tshirt', slot: 'top', value: 'uniform', forScenarios: ['school'] },
+  { id: 'swimsuit', label: 'Swimsuit', labelEs: 'Traje de Baño', artId: 'tshirt', slot: 'top', value: 'swimsuit', forScenarios: ['swimming'] },
+  { id: 'partyvest', label: 'Party Vest', labelEs: 'Chaleco de Fiesta', artId: 'tshirt', slot: 'top', value: 'partyvest', forScenarios: ['party'] },
+  { id: 'partyhat', label: 'Party Hat', labelEs: 'Gorro de Fiesta', artId: 'rainhat', slot: 'hat', value: 'partyhat', forScenarios: ['party'] },
 ];
 
-const WEATHER_META: Record<WeatherId, { label: string; labelEs: string; bg: string; icon: typeof Sun; tip: string; tipEs: string }> = {
-  sunny: { label: 'Sunny River Day!', labelEs: '¡Día Soleado!', bg: 'from-honey-100 via-cream-50 to-mint-100', icon: Sun, tip: 'Warm & bright! Let’s stay cool.', tipEs: '¡Hace sol! Vamos a vestirnos frescos.' },
-  rainy: { label: 'Rainy Puddle Day!', labelEs: '¡Día de Lluvia!', bg: 'from-sky-100 via-cream-50 to-mint-100', icon: CloudRain, tip: 'Splashy puddles outside!', tipEs: '¡Hay charcos divertidos afuera!' },
-  snowy: { label: 'Snowy Trail Day!', labelEs: '¡Día de Nieve!', bg: 'from-sky-100 via-white to-mint-50', icon: Snowflake, tip: 'Brrr! Let’s bundle up warm.', tipEs: '¡Hace frío! A abrigarse.' },
+const SCENARIOS: Record<ScenarioId, {
+  label: string;
+  labelEs: string;
+  sky: string;
+  prompt: string;
+  promptEs: string;
+  icon: typeof Sun;
+  fastenerType: 'zipper' | 'buttons' | 'none';
+}> = {
+  rainy: {
+    label: 'Rainy Day',
+    labelEs: 'Día de Lluvia',
+    sky: 'from-[#C8E4F2] via-[#DDEEF5] to-[#DDF1DB]',
+    prompt: "Oh! It's raining! Can you help me stay dry?",
+    promptEs: '¡Oh! ¡Está lloviendo! ¿Me ayudas a mantenerme seca?',
+    icon: CloudRain,
+    fastenerType: 'zipper',
+  },
+  snowy: {
+    label: 'Snowy Day',
+    labelEs: 'Día de Nieve',
+    sky: 'from-[#DCEEFB] via-[#F2F8FC] to-[#E6F4EF]',
+    prompt: 'Brrr! Snowflakes are falling! Help me bundle up warm!',
+    promptEs: '¡Brrr! ¡Cae nieve! ¡Ayúdame a abrigarme!',
+    icon: Snowflake,
+    fastenerType: 'buttons',
+  },
+  sunny: {
+    label: 'Sunny Beach',
+    labelEs: 'Playa Soleada',
+    sky: 'from-[#FFEBA8] via-[#FFF6D6] to-[#DDF2FC]',
+    prompt: 'What a bright sunny beach day! Help me stay cool and safe in the sun!',
+    promptEs: '¡Qué día tan soleado! ¡Ayúdame a vestirme para la playa!',
+    icon: Sun,
+    fastenerType: 'none',
+  },
+  windy: {
+    label: 'Windy Afternoon',
+    labelEs: 'Tarde con Viento',
+    sky: 'from-[#D7ECE4] via-[#EEF7F2] to-[#FFF9EE]',
+    prompt: 'Whoosh! The wind is blowing! What should I wear outside?',
+    promptEs: '¡Qué viento hace! ¿Qué debo ponerme afuera?',
+    icon: Wind,
+    fastenerType: 'zipper',
+  },
+  bedtime: {
+    label: 'Bedtime',
+    labelEs: 'Hora de Dormir',
+    sky: 'from-[#D5D1EE] via-[#ECE9F9] to-[#FFF9EE]',
+    prompt: 'Yawn... It is almost bedtime! Help me get cozy for sleep.',
+    promptEs: 'Es hora de dormir. ¡Ayúdame a ponerme cómoda!',
+    icon: Moon,
+    fastenerType: 'none',
+  },
+  school: {
+    label: 'School Morning',
+    labelEs: 'Mañana Escolar',
+    sky: 'from-[#FFE7AC] via-[#FFF9EE] to-[#DDF1DB]',
+    prompt: 'Time for school! Let’s get dressed and grab my pack.',
+    promptEs: '¡Hora de ir a la escuela! Vamos a vestirnos.',
+    icon: Backpack,
+    fastenerType: 'none',
+  },
+  swimming: {
+    label: 'Swimming',
+    labelEs: 'Natación',
+    sky: 'from-[#BDE8F9] via-[#E5F6FD] to-[#FFF9EE]',
+    prompt: 'Splash time at the cove! Help me get ready to swim!',
+    promptEs: '¡Hora de nadar! ¡Ayúdame a prepararme!',
+    icon: Waves,
+    fastenerType: 'none',
+  },
+  party: {
+    label: 'Birthday Party',
+    labelEs: 'Fiesta de Cumpleaños',
+    sky: 'from-[#FCDFE8] via-[#FFF4DF] to-[#DDF1DB]',
+    prompt: 'Hooray! We are going to a birthday party! Help me dress up!',
+    promptEs: '¡Hurra! ¡Vamos a una fiesta de cumpleaños!',
+    icon: PartyPopper,
+    fastenerType: 'none',
+  },
+  cold: {
+    label: 'Cold Weather',
+    labelEs: 'Clima Frío',
+    sky: 'from-[#D5E9F6] via-[#EEF5FA] to-[#E8F1EB]',
+    prompt: 'It is chilly out! Help me put on warm clothes.',
+    promptEs: '¡Hace frío afuera! Ayúdame a abrigarme.',
+    icon: Snowflake,
+    fastenerType: 'buttons',
+  },
 };
 
-const WEATHER_ORDER: WeatherId[] = ['rainy', 'sunny', 'snowy'];
+const SCENARIO_LIST: ScenarioId[] = ['rainy', 'snowy', 'sunny', 'windy', 'bedtime', 'school', 'swimming', 'party', 'cold'];
 
 export default function DressUpGame({ config, onTrial, onComplete }: PlayableGameProps) {
   const es = config.language === 'es';
-  const [roundIdx, setRoundIdx] = useState(0);
-  const totalScenarios = Math.min(config.difficulty === 'easy' ? 1 : config.difficulty === 'challenge' ? 3 : 2, WEATHER_ORDER.length);
-  const weather = WEATHER_ORDER[roundIdx % WEATHER_ORDER.length];
-  const meta = WEATHER_META[weather];
-  const WeatherIcon = meta.icon;
+  const [scenarioIdx, setScenarioIdx] = useState(0);
+  const scenario = SCENARIO_LIST[scenarioIdx];
+  const meta = SCENARIOS[scenario];
+  const ScenarioIcon = meta.icon;
 
-  const [worn, setWorn] = useState<Record<string, string>>({});
-  const [phase, setPhase] = useState<'dress' | 'fastener'>('dress');
+  // Daisy ALWAYS starts bare of weather-specific clothing!
+  const [worn, setWorn] = useState<DaisyWornLayers>({});
+  const [phase, setPhase] = useState<'dress' | 'fastener' | 'celebrate'>('dress');
   const [zipLevel, setZipLevel] = useState(0);
   const [buttonsDone, setButtonsDone] = useState<boolean[]>([false, false, false]);
-  const [burst, setBurst] = useState(false);
-  const [speech, setSpeech] = useState<string>(es ? `¡Ayúdame a vestirme para un ${meta.labelEs}!` : `Help me dress for a ${meta.label}!`);
+  const [mood, setMood] = useState<DaisyMood>('lookingUp');
+  const [gaze, setGaze] = useState<'center' | 'up' | 'left' | 'right'>('up');
+  const [speech, setSpeech] = useState<string>(es ? meta.promptEs : meta.prompt);
   const [usedHint, setUsedHint] = useState(false);
+  const [draggingItem, setDraggingItem] = useState<ClothingOption | null>(null);
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
+  const dropZoneRef = useRef<HTMLDivElement>(null);
   const roundStart = useRef(Date.now());
 
-  const requiredItems = ITEMS.filter((it) => it.forWeather.includes(weather));
-  const targetCount = config.difficulty === 'easy' ? 2 : 3;
-  const needed = requiredItems.slice(0, targetCount);
+  const requiredForScenario = CLOTHING_OPTIONS.filter((o) => o.forScenarios.includes(scenario));
+  const neededCount = config.difficulty === 'easy' ? 2 : Math.min(3, requiredForScenario.length);
+  const neededSlots = requiredForScenario.slice(0, neededCount);
+
+  // Build distractor pool scaled by difficulty (Beginner: 2-3 total, Standard: 6, Challenge: 8)
+  const distractors = CLOTHING_OPTIONS.filter((o) => !o.forScenarios.includes(scenario));
+  const maxChoices = config.difficulty === 'easy' ? 3 : config.difficulty === 'standard' ? 6 : 8;
+  const visibleChoices = [
+    ...neededSlots,
+    ...distractors.slice(0, Math.max(1, maxChoices - neededSlots.length)),
+  ];
 
   useEffect(() => {
-    const promptText = es
-      ? `¡Hola! Ayuda a Ollie a vestirse para un ${meta.labelEs}`
-      : `Hi! Help Ollie get dressed for a ${meta.label}`;
-    setSpeech(promptText);
-    speakPrompt(promptText, config.language, config.soundEnabled);
+    setWorn({});
+    setPhase('dress');
+    setZipLevel(0);
+    setButtonsDone([false, false, false]);
+    setMood('lookingUp');
+    setGaze('up');
+    const txt = es ? meta.promptEs : meta.prompt;
+    setSpeech(txt);
+    speakPrompt(txt, config.language, config.soundEnabled);
     roundStart.current = Date.now();
-  }, [weather, es, meta.label, meta.labelEs, config.language, config.soundEnabled]);
+  }, [scenario, es, meta.prompt, meta.promptEs, config.language, config.soundEnabled]);
 
-  const tryItem = (item: ClothingItem) => {
-    const isMatch = needed.some((n) => n.id === item.id);
-    if (worn[item.slot] === item.id) return;
+  const countWornMatches = (w: DaisyWornLayers) =>
+    requiredForScenario.filter((opt) => w[opt.slot] === opt.value).length;
 
-    if (isMatch) {
+  const applyItem = (opt: ClothingOption) => {
+    if (phase !== 'dress') return;
+    const isAppropriate = opt.forScenarios.includes(scenario);
+
+    if (isAppropriate) {
+      if (worn[opt.slot] === opt.value) return;
       playChime('pop', config.soundEnabled);
       onTrial(usedHint ? 'prompted' : 'independent', Date.now() - roundStart.current, usedHint ? 'Visual hint' : undefined);
       setUsedHint(false);
       roundStart.current = Date.now();
-      const nextWorn = { ...worn, [item.slot]: item.id };
-      setWorn(nextWorn);
-      const msg = es
-        ? pickLine([`¡Me encanta! ¡${item.labelEs} puesto!`, `¡Súper! ${item.labelEs} se ve genial.`])
-        : pickLine([`Yay! ${item.label} fits great!`, `Ooh, cozy! Nice ${item.label}!`, `Awesome pick! ${item.label} is on!`]);
-      setSpeech(msg);
-      speakPrompt(msg, config.language, config.soundEnabled);
 
-      const allDone = needed.every((n) => nextWorn[n.slot] === n.id);
-      if (allDone) {
-        setBurst(true);
-        playChime('success', config.soundEnabled);
-        setTimeout(() => {
-          setBurst(false);
+      const nextWorn: DaisyWornLayers = { ...worn, [opt.slot]: opt.value as never };
+      setWorn(nextWorn);
+      setMood('happy');
+      setGaze('center');
+      const okMsg = es ? `¡Sí! ¡${opt.labelEs} puesto!` : `Yay! My ${opt.label} is on!`;
+      setSpeech(okMsg);
+      speakPrompt(okMsg, config.language, config.soundEnabled);
+
+      if (countWornMatches(nextWorn) >= neededCount) {
+        if (config.difficulty !== 'easy' && meta.fastenerType !== 'none' && (nextWorn.top === 'raincoat' || nextWorn.top === 'coat' || nextWorn.top === 'windbreaker')) {
           setPhase('fastener');
-          setZipLevel(0);
-          setButtonsDone([false, false, false]);
-          const nextMsg = weather === 'sunny'
-            ? (es ? '¡Ahora abrocha los 3 broches!' : 'Now tap all 3 pack buckles!')
-            : (es ? '¡Ahora sube el cierre!' : 'Now zip up my jacket!');
-          setSpeech(nextMsg);
-          speakPrompt(nextMsg, config.language, config.soundEnabled);
-        }, config.reduceMotion ? 200 : 750);
+          const fMsg = meta.fastenerType === 'zipper'
+            ? (es ? '¡Ahora sube el cierre hacia arriba!' : 'Now pull my zipper up!')
+            : (es ? '¡Ahora abrocha los 3 botones!' : 'Now fasten all 3 buttons!');
+          setSpeech(fMsg);
+          speakPrompt(fMsg, config.language, config.soundEnabled);
+        } else {
+          triggerCelebrate();
+        }
       }
     } else {
       playChime('tryAgain', config.soundEnabled);
       onTrial('incorrect', Date.now() - roundStart.current);
-      const msg = es
-        ? `¡Buen intento! Escoge algo para ${meta.labelEs.toLowerCase()}`
-        : `Good try! Let’s pick something for a ${meta.label.toLowerCase()}`;
-      setSpeech(msg);
+      setMood('tryAgain');
+      setGaze('center');
+      const fb = es
+        ? (opt.wrongReasonEs ?? `¡Buen intento! ¿Qué sirve para ${meta.labelEs.toLowerCase()}?`)
+        : (opt.wrongReason ?? `Those ${opt.label.toLowerCase()} are great another day! What fits ${meta.label.toLowerCase()}?`);
+      setSpeech(fb);
+      speakPrompt(fb, config.language, config.soundEnabled);
       if (config.showHints) setUsedHint(true);
     }
   };
 
-  const finishRound = () => {
-    setBurst(true);
+  const triggerCelebrate = () => {
+    setPhase('celebrate');
+    setMood('jumping');
+    setGaze('center');
     playChime('celebrate', config.soundEnabled);
-    setTimeout(() => {
-      setBurst(false);
-      if (roundIdx + 1 >= totalScenarios) {
-        onComplete(`Completed ${totalScenarios} weather outfit & fastener sequence(s)`);
-      } else {
-        setRoundIdx((i) => i + 1);
-        setWorn({});
-        setPhase('dress');
-      }
-    }, config.reduceMotion ? 150 : 600);
+    const msg = scenario === 'rainy'
+      ? (es ? '¡Lista! ¡A saltar en el charco!' : 'All dressed! Watch me splash in the puddle!')
+      : (es ? '¡Fantástico! ¡Daisy está lista!' : 'Hooray! Daisy is ready for the adventure!');
+    setSpeech(msg);
+    speakPrompt(msg, config.language, config.soundEnabled);
   };
 
-  const fastenerDone = weather === 'sunny' ? buttonsDone.every(Boolean) : zipLevel >= 100;
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!draggingItem) return;
+    setDragPos({ x: e.clientX, y: e.clientY });
+    setMood('armsUp');
+    setGaze('right');
+  };
 
-  const visibleOptions = config.choices === 2
-    ? [...needed.slice(0, 2), ...ITEMS.filter((i) => !needed.includes(i)).slice(0, 1)]
-    : config.choices === 4
-      ? ITEMS
-      : [...needed, ...ITEMS.filter((i) => !needed.some((n) => n.id === i.id)).slice(0, 3)];
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!draggingItem) return;
+    const rect = dropZoneRef.current?.getBoundingClientRect();
+    const droppedOnDaisy = rect
+      ? e.clientX >= rect.left - 30 && e.clientX <= rect.right + 30 && e.clientY >= rect.top - 30 && e.clientY <= rect.bottom + 30
+      : false;
+    if (droppedOnDaisy) {
+      applyItem(draggingItem);
+    } else {
+      setMood('idle');
+      setGaze('center');
+    }
+    setDraggingItem(null);
+    setDragPos(null);
+  };
+
+  const toggleButton = (idx: number) => {
+    const next = buttonsDone.map((b, i) => (i === idx ? true : b));
+    setButtonsDone(next);
+    playChime('pop', config.soundEnabled);
+    if (next.every(Boolean)) {
+      onTrial('independent', Date.now() - roundStart.current, 'Button fasteners');
+      triggerCelebrate();
+    }
+  };
+
+  const handleZipChange = (val: number) => {
+    setZipLevel(val);
+    if (val >= 95 && phase === 'fastener') {
+      setZipLevel(100);
+      onTrial('independent', Date.now() - roundStart.current, 'Zipper fastener');
+      triggerCelebrate();
+    }
+  };
+
+  const totalScenarios = config.difficulty === 'easy' ? 1 : config.difficulty === 'challenge' ? 3 : 2;
+  const nextOrFinish = () => {
+    if (scenarioIdx + 1 < totalScenarios) {
+      setScenarioIdx((i) => i + 1);
+    } else {
+      onComplete(es ? '¡Daisy está vestida y lista para la aventura!' : 'Daisy dressed safely for every weather adventure!');
+    }
+  };
 
   return (
-    <div className={`rounded-[2rem] bg-gradient-to-b ${meta.bg} p-5 sm:p-8 border-4 border-white shadow-float relative overflow-hidden`}>
-      <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
+    <div
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      className={`rounded-[2rem] bg-gradient-to-b ${meta.sky} border-4 border-white shadow-float p-4 sm:p-6 space-y-4 relative overflow-hidden touch-none`}
+    >
+      <SparkleBurst active={phase === 'celebrate'} reduceMotion={config.reduceMotion} />
 
-      <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
-        <div className="flex items-center gap-2.5 bg-white/95 px-4 py-2 rounded-2xl border border-cream-300 shadow-soft">
-          <WeatherIcon className="w-5 h-5 text-forest-700" />
-          <div>
-            <div className="font-display font-extrabold text-forest-800 text-sm">{es ? meta.labelEs : meta.label}</div>
-            <div className="text-xs text-forest-500">{es ? meta.tipEs : meta.tip}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => speakPrompt(speech, config.language, true)}
-            className="btn-secondary !py-1.5 !px-3 text-xs rounded-full"
-            title="Hear Ollie"
-          >
-            <Volume2 className="w-3.5 h-3.5" /> {es ? 'Escuchar' : 'Hear Ollie'}
-          </button>
-          <span className="badge bg-white/95 text-forest-700 border border-cream-300 py-1.5 px-3">
-            {es ? `Escena ${roundIdx + 1}/${totalScenarios}` : `Outfit ${roundIdx + 1}/${totalScenarios}`}
-          </span>
-        </div>
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-6 items-center">
-        {/* Daisy interactive drop/tap stage */}
-        <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            const id = e.dataTransfer.getData('text/plain');
-            const found = ITEMS.find((it) => it.id === id);
-            if (found) tryItem(found);
-          }}
-          className="relative overflow-hidden flex flex-col items-center justify-center bg-white/90 backdrop-blur rounded-[2rem] p-6 border-2 border-white shadow-card min-h-[330px] gap-4"
-        >
-          {/* Subtle animated weather particles */}
-          {!config.reduceMotion && weather === 'rainy' && (
-            <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-40">
-              {[12, 28, 46, 65, 84].map((left, idx) => (
-                <div
-                  key={left}
-                  className="absolute top-0 w-1 h-4 rounded-full bg-sky-400 animate-dr-fall"
-                  style={{ left: `${left}%`, animationDelay: `${idx * 0.35}s` }}
-                />
-              ))}
-            </div>
-          )}
-          {!config.reduceMotion && weather === 'snowy' && (
-            <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-60">
-              {[15, 34, 52, 71, 88].map((left, idx) => (
-                <div
-                  key={left}
-                  className="absolute top-0 w-2.5 h-2.5 rounded-full bg-sky-200 border border-white animate-dr-fall"
-                  style={{ left: `${left}%`, animationDelay: `${idx * 0.42}s` }}
-                />
-              ))}
-            </div>
-          )}
-
-          <SpeechBubble speaker="Daisy" text={speech} />
-
-          <div className="relative flex items-center justify-center">
-            <AnimatedCharacter
-              id="daisy"
-              size="xl"
-              mood={phase === 'fastener' && fastenerDone ? 'cheering' : Object.keys(worn).length > 0 ? 'happy' : 'calm'}
-              reduceMotion={config.reduceMotion}
-              onTap={() => speakPrompt(speech, config.language, config.soundEnabled)}
+      {/* Animated Rain / Snow Atmosphere */}
+      {scenario === 'rainy' && !config.reduceMotion && (
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
+          {[12, 24, 38, 52, 66, 78, 88].map((left, idx) => (
+            <div
+              key={left}
+              style={{ left: `${left}%`, animationDelay: `${idx * 0.17}s` }}
+              className="absolute top-0 w-0.5 h-6 rounded-full bg-sky-500/45 anim-rain"
             />
-          </div>
+          ))}
+        </div>
+      )}
+      {scenario === 'snowy' && !config.reduceMotion && (
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
+          {[10, 26, 44, 60, 74, 89].map((left, idx) => (
+            <div
+              key={left}
+              style={{ left: `${left}%`, animationDelay: `${idx * 0.4}s` }}
+              className="absolute top-0 w-2.5 h-2.5 rounded-full bg-white/90 shadow-sm anim-snow"
+            />
+          ))}
+        </div>
+      )}
 
-          <div className="flex gap-2 flex-wrap justify-center">
-            {needed.map((it) => {
-              const done = worn[it.slot] === it.id;
-              return (
-                <span
-                  key={it.id}
-                  className={`badge py-1.5 px-3 transition-all ${
-                    done ? 'bg-mint-200 text-forest-900 shadow-soft animate-dr-pop' : 'bg-cream-200 text-forest-500'
-                  }`}
-                >
-                  {done ? <Check className="w-3.5 h-3.5 text-forest-700" /> : <GameArt id={it.id} size={18} />}
-                  {es ? it.labelEs : it.label}
-                </span>
-              );
-            })}
+      {/* Top Scenario Selector & Speech Bubble */}
+      <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-forest-700 text-ivory px-3.5 py-1.5 text-xs font-extrabold shadow-sm">
+            <ScenarioIcon className="w-4 h-4 text-honey-300" />
+            {es ? meta.labelEs : meta.label}
+          </span>
+          <select
+            aria-label="Choose dressing scenario"
+            value={scenario}
+            onChange={(e) => setScenarioIdx(SCENARIO_LIST.indexOf(e.target.value as ScenarioId))}
+            className="input !w-auto !py-1.5 !px-3 text-xs font-bold bg-white/90 min-h-[44px]"
+          >
+            {SCENARIO_LIST.map((s) => (
+              <option key={s} value={s}>{es ? SCENARIOS[s].labelEs : SCENARIOS[s].label}</option>
+            ))}
+          </select>
+        </div>
+        <button
+          type="button"
+          onClick={() => speakPrompt(speech, config.language, config.soundEnabled)}
+          className="min-h-[44px] min-w-[44px] px-3 rounded-full bg-white/90 border border-cream-300 text-forest-700 text-xs font-bold inline-flex items-center gap-1.5"
+        >
+          <Volume2 className="w-4 h-4" /> {es ? 'Escuchar' : 'Hear Prompt'}
+        </button>
+      </div>
+
+      <div className="relative z-10">
+        <SpeechBubble speaker="Daisy the Dinosaur" text={speech} />
+      </div>
+
+      {/* Main Split Stage: Daisy Full-Body Drop Zone + Clothing Closet */}
+      <div className="relative z-10 grid md:grid-cols-12 gap-5 items-center">
+        {/* Daisy Stage with Lush Watercolor Backdrop */}
+        <div
+          ref={dropZoneRef}
+          className={`md:col-span-5 rounded-3xl border-2 p-4 flex flex-col items-center justify-end min-h-[340px] relative overflow-hidden transition ${
+            draggingItem ? 'border-honey-400 ring-4 ring-honey-300/40' : 'border-white/95'
+          }`}
+        >
+          <img
+            src={scenario === 'rainy' ? ART_ASSETS.rainyWoodlandBg : ART_ASSETS.childRiverMap}
+            alt="DoodleRaft storybook environment"
+            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-85 pointer-events-none"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-white/75 via-white/25 to-transparent pointer-events-none" />
+
+          {/* Rain Puddle under Daisy's feet */}
+          {scenario === 'rainy' && (
+            <div
+              aria-hidden="true"
+              className="absolute bottom-9 left-1/2 -translate-x-1/2 w-48 h-8 rounded-full bg-[#78C2E0]/75 border-2 border-white/90 z-0 shadow-sm pointer-events-none"
+            />
+          )}
+
+          <DaisyFullBodyRig
+            worn={worn}
+            mood={mood}
+            gaze={gaze}
+            zipLevel={zipLevel}
+            buttonsDone={buttonsDone}
+            reduceMotion={config.reduceMotion}
+            className="w-60 h-60 relative z-10"
+          />
+
+          <div className="mt-2 text-xs font-extrabold text-forest-800 bg-white/95 px-3.5 py-1 rounded-full border border-cream-300 shadow-sm relative z-10">
+            {draggingItem
+              ? (es ? '¡Suelta aquí sobre Daisy!' : 'Drop right onto Daisy!')
+              : `${countWornMatches(worn)} / ${neededCount} ${es ? 'prendas listas' : 'items worn'}`}
           </div>
         </div>
 
-        {/* Wardrobe or Fastener */}
-        {phase === 'dress' ? (
-          <div className="space-y-4">
-            <h3 className="font-display font-extrabold text-xl text-forest-800">
-              {es ? 'Toca o arrastra la ropa hacia Daisy:' : 'Tap or drag clothes onto Daisy:'}
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {visibleOptions.map((item) => {
-                const isWorn = worn[item.slot] === item.id;
-                const isHinted = config.showHints && needed.some((n) => n.id === item.id) && !isWorn && usedHint;
-                return (
-                  <button
-                    key={item.id}
-                    draggable
-                    onDragStart={(e) => e.dataTransfer.setData('text/plain', item.id)}
-                    onClick={() => tryItem(item)}
-                    className={`rounded-3xl p-4 border-2 flex flex-col items-center justify-center gap-2 transition-all active:scale-95 ${
-                      config.targetSize === 'large' ? 'min-h-[124px]' : 'min-h-[108px]'
-                    } ${
-                      isWorn
-                        ? 'bg-mint-100 border-mint-400 opacity-65 scale-95'
-                        : isHinted
-                          ? 'bg-honey-100 border-honey-400 ring-4 ring-honey-200 shadow-card animate-dr-pop'
-                          : 'bg-white border-cream-300 hover:border-forest-600 hover:-translate-y-1 shadow-card'
-                    }`}
-                  >
-                    <GameArt id={item.id} size={50} />
-                    <span className="text-xs font-extrabold text-forest-800 text-center">
-                      {es ? item.labelEs : item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="bg-white rounded-3xl p-6 border-2 border-honey-300 shadow-card space-y-5">
-            <div>
-              <span className="badge bg-honey-200 text-forest-900 mb-2">
-                <Sparkles className="w-3 h-3" /> {es ? 'Paso final' : 'Final step'}
-              </span>
-              <h3 className="font-display font-extrabold text-xl text-forest-800">
-                {weather === 'sunny'
-                  ? (es ? '¡Toca los 3 broches de la mochila!' : 'Snap all 3 pack buckles!')
-                  : (es ? '¡Sube el cierre hasta arriba!' : 'Zip up Ollie’s jacket!')}
+        {/* Clothing Closet / Fastener Panel */}
+        <div className="md:col-span-7 space-y-4">
+          {phase === 'dress' && (
+            <>
+              <div className="text-xs font-bold text-forest-700 flex items-center gap-1.5">
+                <Hand className="w-4 h-4 text-teal-600" />
+                {es ? 'Arrastra o toca la ropa para vestir a Daisy:' : 'Drag onto Daisy or tap a clothing item:'}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {visibleChoices.map((opt) => {
+                  const isWorn = worn[opt.slot] === opt.value;
+                  const hintGlow = config.showHints && opt.forScenarios.includes(scenario) && !isWorn;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onPointerDown={(e) => {
+                        if (!isWorn) {
+                          setDraggingItem(opt);
+                          setDragPos({ x: e.clientX, y: e.clientY });
+                        }
+                      }}
+                      onClick={() => applyItem(opt)}
+                      disabled={isWorn}
+                      className={`p-3 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 min-h-[108px] transition cursor-grab active:cursor-grabbing ${
+                        isWorn
+                          ? 'bg-sage border-teal-500 opacity-70'
+                          : hintGlow
+                            ? 'bg-honey-100 border-honey-400 shadow-soft'
+                            : 'bg-white/95 border-cream-300 hover:border-teal-500 shadow-soft'
+                      }`}
+                    >
+                      <GameArt id={opt.artId} size={48} />
+                      <span className="text-xs font-extrabold text-forest-800 text-center">
+                        {es ? opt.labelEs : opt.label}
+                      </span>
+                      {isWorn && <Check className="w-4 h-4 text-teal-600" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {phase === 'fastener' && (
+            <div className="card p-5 space-y-4">
+              <h3 className="font-display font-bold text-lg text-forest-800">
+                {meta.fastenerType === 'zipper'
+                  ? (es ? 'Sube el cierre del impermeable' : 'Pull the Zipper Up!')
+                  : (es ? 'Abrocha los 3 botones' : 'Fasten All 3 Buttons!')}
               </h3>
+              {meta.fastenerType === 'zipper' ? (
+                <div className="space-y-3">
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={zipLevel}
+                    onChange={(e) => handleZipChange(Number(e.target.value))}
+                    aria-label="Pull zipper upward"
+                    className="w-full h-11 accent-forest-700 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-xs font-bold text-forest-600">
+                    <span>{es ? 'Abierto (0%)' : 'Open (0%)'}</span>
+                    <span>{zipLevel}%</span>
+                    <span>{es ? 'Cerrado (100%)' : 'Zipped! (100%)'}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3 flex-wrap">
+                  {buttonsDone.map((done, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => toggleButton(idx)}
+                      className={`min-h-[56px] px-5 rounded-2xl border-2 font-extrabold text-sm transition ${
+                        done ? 'bg-sage border-teal-500 text-forest-800' : 'bg-honey-200 border-honey-400 text-forest-800'
+                      }`}
+                    >
+                      {done ? `✓ Button ${idx + 1}` : `Fasten #${idx + 1}`}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+          )}
 
-            {weather === 'sunny' ? (
-              <div className="flex justify-center gap-4 py-4">
-                {buttonsDone.map((ok, i) => (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      const next = [...buttonsDone];
-                      next[i] = true;
-                      setButtonsDone(next);
-                      playChime('pop', config.soundEnabled);
-                    }}
-                    className={`w-20 h-20 rounded-full border-4 font-display font-extrabold text-xl transition-all active:scale-90 ${
-                      ok
-                        ? 'bg-mint-300 border-forest-700 text-forest-900 scale-105 shadow-soft'
-                        : 'bg-cream-100 border-dashed border-forest-400 text-forest-600 hover:bg-honey-100'
-                    }`}
-                  >
-                    {ok ? <Check className="w-8 h-8 mx-auto" /> : i + 1}
-                  </button>
-                ))}
+          {phase === 'celebrate' && (
+            <div className="card p-5 space-y-3 text-center">
+              <div className="font-display font-bold text-xl text-forest-800">
+                {es ? '¡Outfit completo!' : 'Outfit Complete!'}
               </div>
-            ) : (
-              <div className="space-y-4 py-2">
-                <div className="h-7 rounded-full bg-cream-200 overflow-hidden border-2 border-cream-300">
-                  <div className="h-full bg-mint-400 transition-all duration-150" style={{ width: `${zipLevel}%` }} />
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={zipLevel}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    setZipLevel(v);
-                    if (v >= 100) playChime('success', config.soundEnabled);
-                  }}
-                  aria-label="Zip jacket slider"
-                  className="w-full accent-forest-700 h-10 cursor-pointer"
-                />
-                <div className="flex justify-between text-xs font-extrabold text-forest-600">
-                  <span>{es ? 'Abierto' : 'Open'}</span>
-                  <span>{zipLevel}%</span>
-                  <span>{es ? '¡Cerrado!' : 'Zipped!'}</span>
-                </div>
-              </div>
-            )}
-
-            <button
-              onClick={() => {
-                onTrial('independent', Date.now() - roundStart.current, 'Simulated fastener');
-                finishRound();
-              }}
-              disabled={!fastenerDone}
-              className="btn-mint w-full text-base py-3.5"
-            >
-              {roundIdx + 1 >= totalScenarios
-                ? (es ? '¡Terminar aventura!' : 'Finish Dress-Up Adventure!')
-                : (es ? 'Siguiente clima →' : 'Next Weather Outfit →')}
-            </button>
-          </div>
-        )}
+              <p className="text-xs font-semibold text-forest-600">
+                {es
+                  ? 'Nota clínica: vestirse en pantalla enseña secuencia y vocabulario; la práctica física de cierres/botones se evalúa aparte.'
+                  : 'Clinical note: Simulated dressing builds sequencing & vocabulary; therapist-led physical dressing is observed separately.'}
+              </p>
+              <button
+                type="button"
+                onClick={nextOrFinish}
+                className="btn-honey px-6 py-3 min-h-[48px] text-sm mx-auto"
+              >
+                <Sparkles className="w-4 h-4" />
+                {scenarioIdx + 1 < totalScenarios
+                  ? (es ? 'Siguiente clima →' : 'Next Weather Adventure →')
+                  : (es ? 'Terminar y guardar' : 'Complete & Save Trials')}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Floating Drag Ghost */}
+      {draggingItem && dragPos && (
+        <div
+          aria-hidden="true"
+          style={{ left: dragPos.x - 32, top: dragPos.y - 32 }}
+          className="fixed z-50 pointer-events-none w-16 h-16 rounded-2xl bg-white/95 border-2 border-honey-400 shadow-float grid place-items-center"
+        >
+          <GameArt id={draggingItem.artId} size={46} />
+        </div>
+      )}
     </div>
   );
 }

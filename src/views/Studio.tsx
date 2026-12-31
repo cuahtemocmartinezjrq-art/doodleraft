@@ -15,24 +15,14 @@ import { GAME_CATALOG } from '@/lib/gameCatalog';
 import { ALL_WORKSHEET_TEMPLATES } from '@/lib/worksheetGenerator';
 import { buildPlanFromGuided, createDefaultGameConfig, DEFAULT_GUIDED_INPUT } from '@/lib/goalToPlay';
 import { CharacterPortrait } from '@/components/AnimatedCharacter';
-import type { CharacterId } from '@/lib/characters';
+import { getCharacterForActivity } from '@/lib/activityRegistry';
+import { matchBundleForGoal } from '@/lib/playPracticePrint';
+import { ART_ASSETS } from '@/lib/artAssets';
 
 export type StudioView = 'studio' | 'copilot' | 'games' | 'printables' | 'planner' | 'progress' | 'social' | 'settings';
 
 interface Props {
   goView: (v: StudioView) => void;
-}
-
-function itemCharacter(title: string): CharacterId {
-  const t = title.toLowerCase();
-  if (t.includes('dress') || t.includes('dino')) return 'daisy';
-  if (t.includes('market') || t.includes('money') || t.includes('coin')) return 'willow';
-  if (t.includes('morning') || t.includes('routine') || t.includes('kitchen') || t.includes('laundry')) return 'toby';
-  if (t.includes('rescue') || t.includes('scan') || t.includes('memory')) return 'pip';
-  if (t.includes('rainbow') || t.includes('draw') || t.includes('trace') || t.includes('eight')) return 'finn';
-  if (t.includes('speech') || t.includes('raft') || t.includes('direction')) return 'luna';
-  if (t.includes('friend') || t.includes('calm') || t.includes('emotion')) return 'benny';
-  return 'ollie';
 }
 
 export default function Studio({ goView }: Props) {
@@ -258,7 +248,7 @@ export default function Studio({ goView }: Props) {
               {/* Integrated Ollie & Daisy watercolor illustration */}
               <div className="hidden sm:flex shrink-0 w-36 h-24 rounded-2xl overflow-hidden border-2 border-white shadow-card bg-cream-50 items-center justify-center">
                 <img
-                  src="/doodleraft/art/studio-ollie-dino.jpg"
+                  src={ART_ASSETS.studioOllieDino}
                   alt="Ollie the Otter and Daisy the Dinosaur"
                   className="w-full h-full object-cover object-center"
                   onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
@@ -363,7 +353,7 @@ export default function Studio({ goView }: Props) {
                       }`}>
                         {item.completed ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
                       </span>
-                      <CharacterPortrait id={itemCharacter(item.title)} sizePx={48} mood="happy" />
+                      <CharacterPortrait id={getCharacterForActivity(item.title, item.gameConfig?.gameId)} sizePx={48} mood="happy" />
                       <div className="min-w-0 flex-1">
                         <div className="font-bold text-sm text-forest-800 truncate">{item.title}</div>
                         <div className="text-xs font-semibold text-forest-500 truncate">
@@ -424,6 +414,45 @@ export default function Studio({ goView }: Props) {
               ))}
             </div>
           </div>
+
+          {/* Phase 7: Unified PLAY · PRACTICE · PRINT Goal Bundle */}
+          {(() => {
+            const activeGoalTitle = activePatient.goals.find((g) => g.id === selectedGoalId)?.title ?? activePatient.goals[0]?.title ?? '';
+            const ppp = matchBundleForGoal(activeGoalTitle);
+            const pppGame = GAME_CATALOG.find((g) => g.id === ppp.gameId);
+            const es = settings.language === 'es';
+            return (
+              <div className="card p-5 space-y-3 border-sage-400/60 bg-gradient-to-br from-[#FFFDF8] to-[#DDF1DB]/50">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="badge bg-forest-700 text-ivory">Play · Practice · Print</span>
+                  <span className="text-[11px] font-bold text-forest-600">{ppp.discipline}</span>
+                </div>
+                <div className="font-display font-bold text-sm text-forest-800">
+                  {es ? ppp.titleEs : ppp.title}
+                </div>
+                <div className="text-xs text-forest-700 space-y-1.5">
+                  <p><b>Hands-On:</b> {es ? ppp.handsOnActivityEs : ppp.handsOnActivity}</p>
+                  <p><b>Caregiver Home Tip:</b> {es ? ppp.caregiverHomeTipEs : ppp.caregiverHomeTip}</p>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {pppGame && (
+                    <button
+                      onClick={() => launchGame({ config: createDefaultGameConfig(pppGame, { theme: activePatient.preferredTheme, difficulty: settings.difficulty }), returnTo: 'therapist' })}
+                      className="btn-honey !py-2 !px-3 min-h-[40px] text-xs"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-forest-900" /> Play Game
+                    </button>
+                  )}
+                  <button
+                    onClick={() => goView('printables')}
+                    className="btn-secondary !py-2 !px-3 min-h-[40px] text-xs"
+                  >
+                    <FileText className="w-3.5 h-3.5" /> Print / Draw on Page
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Pinned Favorites & Recently Used */}
           <div className="card p-5 space-y-4">

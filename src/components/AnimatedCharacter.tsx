@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { CHARACTERS, type CharacterId } from '@/lib/characters';
-import { StorybookCharacter, type StorybookMood } from '@/components/StorybookArt';
+import { type StorybookMood } from '@/components/StorybookArt';
+import AnimatedBuddyRig, { type BuddyMood } from '@/components/characters/AnimatedBuddyRig';
 
 export type CharacterMood = StorybookMood;
 
@@ -12,20 +13,23 @@ interface PortraitProps {
   id: CharacterId;
   sizePx?: number;
   mood?: CharacterMood;
+  gaze?: 'center' | 'left' | 'right' | 'up';
+  reduceMotion?: boolean;
   className?: string;
 }
 
-export function CharacterPortrait({ id, sizePx = 56, mood = 'happy', className = '' }: PortraitProps) {
+export function CharacterPortrait({ id, sizePx = 56, mood = 'happy', gaze = 'center', reduceMotion = false, className = '' }: PortraitProps) {
   const char = CHARACTERS[id] ?? CHARACTERS.ollie;
   const [failed, setFailed] = useState(false);
 
   if (failed) {
+    const rigMood: BuddyMood = mood;
     return (
       <div
         style={{ width: sizePx, height: sizePx }}
         className={`rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center ${className}`}
       >
-        <StorybookCharacter id={id} size={sizePx} mood={mood} />
+        <AnimatedBuddyRig id={id} sizePx={sizePx} mood={rigMood} gaze={gaze} reduceMotion={reduceMotion} />
       </div>
     );
   }
@@ -50,6 +54,8 @@ interface AnimatedCharacterProps {
   id: CharacterId;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   mood?: CharacterMood;
+  gaze?: 'center' | 'left' | 'right' | 'up';
+  rig?: boolean;
   reduceMotion?: boolean;
   onTap?: () => void;
   className?: string;

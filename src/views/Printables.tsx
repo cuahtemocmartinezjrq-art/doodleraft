@@ -6,8 +6,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Search, SlidersHorizontal, Bookmark, Plus, Check, Printer,
-  RefreshCw, X, Heart, Eye, AlertCircle, Save,
+  RefreshCw, X, Heart, Eye, AlertCircle, Save, Brush,
 } from 'lucide-react';
+import ArtStudioCanvas from '@/components/art/ArtStudioCanvas';
+import { ART_ASSETS } from '@/lib/artAssets';
 import type { DisciplineKey } from '@/lib/worksheets';
 import {
   ALL_WORKSHEET_TEMPLATES,
@@ -53,6 +55,7 @@ export default function Printables() {
   const [preview, setPreview] = useState<WorksheetTemplate | null>(null);
   const [variant, setVariant] = useState('');
   const [showKey, setShowKey] = useState(false);
+  const [drawOnPage, setDrawOnPage] = useState(false);
   const [seed, setSeed] = useState(1);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [savedToast, setSavedToast] = useState(false);
@@ -191,7 +194,7 @@ export default function Printables() {
         <div className="flex items-center gap-4 min-w-0">
           <div className="hidden sm:block shrink-0 w-24 h-24 rounded-2xl overflow-hidden border-2 border-white shadow-card bg-cream-50">
             <img
-              src="/doodleraft/art/library-finn-fox.jpg"
+              src={ART_ASSETS.libraryFinnFox}
               alt="Finn the Fox in the DoodleRaft Woodland Library"
               className="w-full h-full object-cover"
               onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
@@ -509,7 +512,13 @@ export default function Printables() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={() => setDrawOnPage((v) => !v)}
+                  className={`!py-2 min-h-[44px] text-xs ${drawOnPage ? 'btn-honey' : 'btn-secondary'}`}
+                >
+                  <Brush className="w-3.5 h-3.5" /> {drawOnPage ? 'View Sheet' : 'Draw on Page'}
+                </button>
                 <button
                   onClick={() => {
                     saveWorksheetConfig({ templateId: preview.id, title: preview.title, level, language: lang, variant });
@@ -534,12 +543,23 @@ export default function Printables() {
 
             <div className="flex-1 overflow-auto grid md:grid-cols-5 bg-cream-100">
               <div className="md:col-span-3 p-4 flex justify-center items-start">
-                <div
-                  className="w-full max-w-md shadow-card bg-white rounded-xl overflow-hidden"
-                  dangerouslySetInnerHTML={{
-                    __html: showKey && previewRendered.answerKeySvg ? previewRendered.answerKeySvg : previewRendered.svg,
-                  }}
-                />
+                {drawOnPage ? (
+                  <div className="w-full">
+                    <ArtStudioCanvas
+                      outlineSvg={previewRendered.svg}
+                      width={612}
+                      height={792}
+                      title={preview.title}
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="w-full max-w-md shadow-card bg-white rounded-xl overflow-hidden"
+                    dangerouslySetInnerHTML={{
+                      __html: showKey && previewRendered.answerKeySvg ? previewRendered.answerKeySvg : previewRendered.svg,
+                    }}
+                  />
+                )}
               </div>
               <div className="md:col-span-2 p-4 sm:p-5 bg-white border-t md:border-t-0 md:border-l border-cream-200 space-y-3 text-xs">
                 <div>

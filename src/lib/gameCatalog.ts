@@ -2,6 +2,7 @@
  * Zero empty buttons or mockups — every entry launches a genuinely playable game. */
 
 import type { Discipline } from '@/lib/types';
+import type { CharacterId } from '@/lib/characters';
 
 export type EngineId =
   | 'dress-up'
@@ -27,7 +28,7 @@ export type WorldLocationId =
 
 export type ThemeId = 'river' | 'dinosaurs' | 'ocean' | 'space' | 'garden';
 
-export type MascotId = 'ollie' | 'toby' | 'pip' | 'willow';
+export type MascotId = CharacterId;
 
 export interface GameCatalogEntry {
   id: string;
@@ -61,13 +62,13 @@ export interface WorldLocation {
 }
 
 export const WORLD_LOCATIONS: WorldLocation[] = [
-  { id: 'village', name: 'DoodleRaft Village', nameEs: 'Villa DoodleRaft', mascot: 'ollie', color: '#91C9B5', x: 19, y: 54, gameIds: ['dress-up'] },
+  { id: 'village', name: 'DoodleRaft Village', nameEs: 'Villa DoodleRaft', mascot: 'daisy', color: '#91C9B5', x: 19, y: 54, gameIds: ['dress-up'] },
   { id: 'turtle-town', name: 'Turtle Town', nameEs: 'Pueblo Tortuga', mascot: 'toby', color: '#64B197', x: 35, y: 31, gameIds: ['morning-routine', 'kitchen', 'laundry'] },
-  { id: 'rainbow-cove', name: 'Rainbow Cove', nameEs: 'Cala Arcoíris', mascot: 'ollie', color: '#ECA99B', x: 54, y: 21, gameIds: ['rainbow-cove'] },
+  { id: 'rainbow-cove', name: 'Rainbow Cove', nameEs: 'Cala Arcoíris', mascot: 'finn', color: '#ECA99B', x: 54, y: 21, gameIds: ['rainbow-cove'] },
   { id: 'market', name: 'Little River Market', nameEs: 'Mercado del Río', mascot: 'willow', color: '#F6CE75', x: 75, y: 33, gameIds: ['little-river-market'] },
   { id: 'forest-trail', name: 'Forest Trail', nameEs: 'Sendero del Bosque', mascot: 'pip', color: '#42957A', x: 80, y: 60, gameIds: ['river-rescue', 'trail-builder', 'raft-route'] },
   { id: 'treasure-lagoon', name: 'Treasure Lagoon', nameEs: 'Laguna del Tesoro', mascot: 'willow', color: '#5AAFD6', x: 60, y: 74, gameIds: ['treasure-sort', 'memory-lagoon', 'builder'] },
-  { id: 'friendship-island', name: 'Friendship Island', nameEs: 'Isla Amistad', mascot: 'ollie', color: '#ECA99B', x: 38, y: 75, gameIds: ['friendship-island', 'speech-safari'] },
+  { id: 'friendship-island', name: 'Friendship Island', nameEs: 'Isla Amistad', mascot: 'benny', color: '#ECA99B', x: 38, y: 75, gameIds: ['friendship-island', 'speech-safari'] },
   { id: 'safety-town', name: 'Safety Town', nameEs: 'Ciudad Segura', mascot: 'toby', color: '#F6CE75', x: 17, y: 78, gameIds: ['safety-town'] },
 ];
 
@@ -83,7 +84,7 @@ export const GAME_CATALOG: GameCatalogEntry[] = [
     skills: ['Dressing Knowledge', 'Sequencing', 'Visual Perception', 'Motor Planning'],
     ageRange: [3, 9],
     location: 'village',
-    mascot: 'ollie',
+    mascot: 'daisy',
     flagship: true,
     accent: 'mint',
     measurableCriteria: 'Selects weather-appropriate clothing and completes dressing/fastener sequence accurately.',
@@ -133,7 +134,7 @@ export const GAME_CATALOG: GameCatalogEntry[] = [
     skills: ['Visual Motor', 'Prewriting', 'Visual Discrimination', 'Attention'],
     ageRange: [3, 10],
     location: 'rainbow-cove',
-    mascot: 'ollie',
+    mascot: 'finn',
     flagship: true,
     accent: 'coral',
     measurableCriteria: 'Completes color-by-number regions, tracing strokes, or creative visual-motor canvas tasks.',
@@ -199,7 +200,7 @@ export const GAME_CATALOG: GameCatalogEntry[] = [
     skills: ['Self-Advocacy', 'Boundaries', 'Emotion Recognition', 'Turn-Taking'],
     ageRange: [4, 12],
     location: 'friendship-island',
-    mascot: 'ollie',
+    mascot: 'benny',
     accent: 'coral',
     measurableCriteria: 'Identifies feelings and selects a respectful, self-advocating response.',
     clinicalNote: 'Multiple neurodiversity-affirming choices are accepted — never a single rigid neurotypical script.',
@@ -248,7 +249,7 @@ export const GAME_CATALOG: GameCatalogEntry[] = [
     skills: ['Articulation', 'WH Questions', 'Sentence Formulation', 'Vocabulary'],
     ageRange: [3, 11],
     location: 'friendship-island',
-    mascot: 'pip',
+    mascot: 'luna',
     accent: 'mint',
     measurableCriteria: 'Clinician logs target word/language responses across custom or preset prompts.',
     clinicalNote: 'No automated speech accuracy scoring is claimed; clinicians judge and record speech productions.',
@@ -280,7 +281,7 @@ export const GAME_CATALOG: GameCatalogEntry[] = [
     skills: ['Visual Construction', 'Spatial Relations', 'Executive Function'],
     ageRange: [4, 11],
     location: 'treasure-lagoon',
-    mascot: 'toby',
+    mascot: 'finn',
     accent: 'forest',
     measurableCriteria: 'Identifies matching structural pieces to complete visual blueprints.',
   },
@@ -312,7 +313,7 @@ export const GAME_CATALOG: GameCatalogEntry[] = [
     skills: ['Following Directions', 'Spatial Concepts', 'Receptive Language'],
     ageRange: [3, 10],
     location: 'forest-trail',
-    mascot: 'pip',
+    mascot: 'ollie',
     accent: 'sky',
     measurableCriteria: 'Follows spoken or visual directions across configured step complexity.',
   },

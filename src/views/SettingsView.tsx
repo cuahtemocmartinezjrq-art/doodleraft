@@ -32,7 +32,7 @@ export default function SettingsView() {
           </p>
         </div>
         <span className="inline-flex items-center rounded-full bg-sage px-3 py-1.5 text-xs font-extrabold text-forest-800 border border-white shadow-sm">
-          Version: v4.0 · Storybook River
+          Version: v5.0 · Storybook River
         </span>
       </div>
 
@@ -100,6 +100,33 @@ export default function SettingsView() {
         <button onClick={resetDemoData} className="btn-secondary min-h-[44px] text-xs shrink-0">
           <RotateCcw className="w-4 h-4" /> Reset Demo Data
         </button>
+      </section>
+
+      {/* Phase 11: Membership Tiers & Account Architecture Preview (Demo Only) */}
+      <section className="card p-5 sm:p-6 space-y-4">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <span className="badge bg-honey-200 text-forest-800 mb-1.5">Commercial Architecture Preview · Not Active</span>
+            <h2 className="font-display font-bold text-xl text-forest-800">Membership Tiers (Configurable)</h2>
+            <p className="text-xs font-semibold text-forest-600 mt-0.5">
+              This public GitHub Pages site remains a free, no-login fictional-data demo. Production accounts, server-side gated bundles, and Stripe Test Mode require backend hosting (zero upfront spend).
+            </p>
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { name: 'Free Demo', price: '$0', desc: 'Sample games, worksheets & demo session' },
+            { name: 'Individual', price: '$9.99/mo', desc: 'Expanded game library, worksheets & planner' },
+            { name: 'Professional', price: '$14.99/mo', desc: 'Full 15 games, Draw on Page, SOAP drafts & progress' },
+            { name: 'Clinic', price: '$39.99+/mo', desc: 'Multi-therapist accounts, shared library & admin controls' },
+          ].map((tier) => (
+            <div key={tier.name} className="rounded-2xl bg-cream-50 border border-cream-300 p-3.5 space-y-1">
+              <div className="font-display font-bold text-sm text-forest-800">{tier.name}</div>
+              <div className="text-base font-extrabold text-teal-600">{tier.price}</div>
+              <p className="text-[11px] font-semibold text-forest-600">{tier.desc}</p>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );
