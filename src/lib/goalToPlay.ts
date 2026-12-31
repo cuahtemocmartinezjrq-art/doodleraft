@@ -154,7 +154,7 @@ export function createDefaultGameConfig(
     visualClutter: overrides?.visualClutter ?? (diff === 'easy' ? 'low' : diff === 'challenge' ? 'high' : 'medium'),
     targetSize: overrides?.targetSize ?? (diff === 'easy' ? 'large' : 'standard'),
     language: overrides?.language ?? 'en',
-    showHints: overrides?.showHints ?? diff !== 'challenge',
+    showHints: overrides?.showHints ?? false,
     soundEnabled: overrides?.soundEnabled ?? true,
     reduceMotion: overrides?.reduceMotion ?? false,
     showTimer: overrides?.showTimer ?? false,

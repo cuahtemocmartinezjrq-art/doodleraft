@@ -1,6 +1,6 @@
 import type { AdventureGameConfig } from '@/lib/goalToPlay';
 
-export type TrialOutcome = 'independent' | 'prompted' | 'incorrect';
+export type TrialOutcome = 'independent' | 'prompted' | 'incorrect' | 'retried' | 'skipped';
 
 export interface PlayableGameProps {
   config: AdventureGameConfig;

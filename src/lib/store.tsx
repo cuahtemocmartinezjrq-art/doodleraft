@@ -5,6 +5,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { Discipline } from '@/lib/types';
+import { selectTargetGoalIds } from '@/lib/clinicalScoring';
 import {
   DEFAULT_GUIDED_INPUT,
   buildPlanFromGuided,
@@ -45,10 +46,14 @@ export interface RecordedTrialSession {
   discipline: Discipline;
   activityTitle: string;
   gameId?: string;
+  goalId?: string;
+  goalLabel?: string;
   trials: number;
   independentCorrect: number;
   prompted: number;
   incorrect: number;
+  retried?: number;
+  skipped?: number;
   avgResponseMs?: number;
   assistanceLevel: AssistanceLevel;
   cuesUsed: string[];
@@ -248,7 +253,7 @@ export function buildSoapNoteDraft(rec: RecordedTrialSession): string {
     'DRAFT — requires review and approval by the treating clinician.',
     `Date: ${new Date(rec.dateIso).toLocaleDateString()} | Fictional Learner: ${rec.patientName} | Discipline: ${rec.discipline}`,
     'S: [Clinician: add caregiver/child report here. Do not leave unverified assumptions.]',
-    `O: Completed "${rec.activityTitle}" (${rec.taskCompleted ? 'task completed' : 'partial completion'}). Digital/in-session trials (${rec.trials}): ${rec.independentCorrect} unprompted in-game (${indPct}%), ${rec.prompted} prompted/assisted, ${rec.incorrect} incorrect (${totalSuccess}% with support). Clinician-rated assistance level: ${rec.assistanceLevel}. Cues used: ${rec.cuesUsed.length ? rec.cuesUsed.join(', ') : 'none recorded'}.${rec.avgResponseMs ? ` Avg response time: ${(rec.avgResponseMs / 1000).toFixed(1)}s.` : ''} Physical/real-world performance: [Clinician: document actual hands-on motor/ADL performance separately from screen play].${rec.observations ? ` Therapist note: ${rec.observations}` : ''}`,
+    `O: Completed "${rec.activityTitle}" (${rec.taskCompleted ? 'task completed' : 'partial completion'}). Digital/in-session trials (${rec.trials}): ${rec.independentCorrect} unprompted in-game (${indPct}%), ${rec.prompted} prompted/assisted, ${rec.retried ?? 0} retried, ${rec.incorrect} incorrect, ${rec.skipped ?? 0} skipped (${totalSuccess}% with support). Clinician-rated assistance level: ${rec.assistanceLevel}. Cues used: ${rec.cuesUsed.length ? rec.cuesUsed.join(', ') : 'none recorded'}.${rec.avgResponseMs ? ` Avg response time: ${(rec.avgResponseMs / 1000).toFixed(1)}s.` : ''} Physical/real-world performance: [Clinician: document actual hands-on motor/ADL performance separately from screen play].${rec.observations ? ` Therapist note: ${rec.observations}` : ''}`,
     'A: [Clinician: interpret recorded performance relative to the child’s individualized goals. Automated tools do not assess clinical mastery, speech accuracy, or physical grasp.]',
     'P: [Clinician: document plan for next session, cue fading, or physical carryover.]',
     'Notice: Fictional demo data only — not a medical record, not HIPAA compliant.',
@@ -480,10 +485,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       discipline: entry.discipline,
       activityTitle: entry.activityTitle,
       gameId: entry.gameId,
+      goalId: entry.goalId,
+      goalLabel: entry.goalLabel,
       trials: entry.trials,
       independentCorrect: entry.independentCorrect,
       prompted: entry.prompted,
       incorrect: entry.incorrect,
+      retried: entry.retried ?? 0,
+      skipped: entry.skipped ?? 0,
       avgResponseMs: entry.avgResponseMs,
       assistanceLevel: entry.assistanceLevel,
       cuesUsed: entry.cuesUsed,
@@ -492,7 +501,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     };
     rec.soapDraft = buildSoapNoteDraft(rec);
 
-    const sessionAcc = rec.trials ? Math.round((rec.independentCorrect / rec.trials) * 100) : 0;
+    const scoredTrials = Math.max(0, rec.trials - (rec.skipped ?? 0));
+    const sessionAcc = scoredTrials ? Math.round((rec.independentCorrect / scoredTrials) * 100) : 0;
+    const targetGoalIds = scoredTrials > 0 ? selectTargetGoalIds(patient.goals, entry) : [];
 
     setState((s) => ({
       ...s,
@@ -501,8 +512,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         if (p.id !== patient.id) return p;
         return {
           ...p,
-          goals: p.goals.map((g, idx) => {
-            if (g.discipline === entry.discipline && (idx === 0 || g.active)) {
+          goals: p.goals.map((g) => {
+            if (targetGoalIds.includes(g.id)) {
               const nextAcc = g.avgAccuracy === 0 ? sessionAcc : Math.round(g.avgAccuracy * 0.65 + sessionAcc * 0.35);
               return { ...g, avgAccuracy: nextAcc, lastWorkedAt: rec.dateIso };
             }

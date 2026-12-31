@@ -12,6 +12,7 @@ import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { playChime, speakPrompt } from '@/lib/sound';
 import { ART_ASSETS } from '@/lib/artAssets';
+import { computeTrialOutcome } from '@/lib/clinicalScoring';
 import type { PlayableGameProps } from '@/components/games/types';
 
 type ScenarioId = 'rainy' | 'snowy' | 'sunny' | 'windy' | 'bedtime' | 'school' | 'swimming' | 'party' | 'cold';
@@ -161,6 +162,7 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
   const [gaze, setGaze] = useState<'center' | 'up' | 'left' | 'right'>('up');
   const [speech, setSpeech] = useState<string>(es ? meta.promptEs : meta.prompt);
   const [usedHint, setUsedHint] = useState(false);
+  const [hadWrongAttempt, setHadWrongAttempt] = useState(false);
   const [draggingItem, setDraggingItem] = useState<ClothingOption | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
@@ -183,6 +185,8 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
     setPhase('dress');
     setZipLevel(0);
     setButtonsDone([false, false, false]);
+    setUsedHint(false);
+    setHadWrongAttempt(false);
     setMood('lookingUp');
     setGaze('up');
     const txt = es ? meta.promptEs : meta.prompt;
@@ -201,8 +205,17 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
     if (isAppropriate) {
       if (worn[opt.slot] === opt.value) return;
       playChime('pop', config.soundEnabled);
-      onTrial(usedHint ? 'prompted' : 'independent', Date.now() - roundStart.current, usedHint ? 'Visual hint' : undefined);
+      const outcome = computeTrialOutcome({
+        showHints: config.showHints || usedHint,
+        hadWrongAttemptInStep: hadWrongAttempt,
+      });
+      onTrial(
+        outcome,
+        Date.now() - roundStart.current,
+        outcome === 'prompted' ? 'Visual hint' : outcome === 'retried' ? 'Retry after feedback' : undefined,
+      );
       setUsedHint(false);
+      setHadWrongAttempt(false);
       roundStart.current = Date.now();
 
       const nextWorn: DaisyWornLayers = { ...worn, [opt.slot]: opt.value as never };
@@ -228,6 +241,7 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
     } else {
       playChime('tryAgain', config.soundEnabled);
       onTrial('incorrect', Date.now() - roundStart.current);
+      setHadWrongAttempt(true);
       setMood('tryAgain');
       setGaze('center');
       const fb = es
@@ -279,7 +293,8 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
     setButtonsDone(next);
     playChime('pop', config.soundEnabled);
     if (next.every(Boolean)) {
-      onTrial('independent', Date.now() - roundStart.current, 'Button fasteners');
+      const outcome = computeTrialOutcome({ showHints: config.showHints || usedHint, hadWrongAttemptInStep: false });
+      onTrial(outcome, Date.now() - roundStart.current, outcome === 'prompted' ? 'Visual hint + button fasteners' : 'Button fasteners');
       triggerCelebrate();
     }
   };
@@ -288,7 +303,8 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
     setZipLevel(val);
     if (val >= 95 && phase === 'fastener') {
       setZipLevel(100);
-      onTrial('independent', Date.now() - roundStart.current, 'Zipper fastener');
+      const outcome = computeTrialOutcome({ showHints: config.showHints || usedHint, hadWrongAttemptInStep: false });
+      onTrial(outcome, Date.now() - roundStart.current, outcome === 'prompted' ? 'Visual hint + zipper fastener' : 'Zipper fastener');
       triggerCelebrate();
     }
   };
