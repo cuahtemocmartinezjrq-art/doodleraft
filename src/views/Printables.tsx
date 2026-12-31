@@ -2,6 +2,7 @@
  * Connects all 20 procedural SVG generators to the active Session Plan and AI Copilot. */
 
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, RefreshCw, Search, Plus, Check, X, Sparkles } from 'lucide-react';
 import { WORKSHEETS, goalAreas, type Worksheet, type DisciplineKey } from '@/lib/worksheets';
 import { useStudio } from '@/lib/store';
@@ -179,24 +180,26 @@ export default function Printables({ goView }: { goView?: (v: StudioView) => voi
         })}
       </div>
 
-      {preview && (
-        <div className="fixed inset-0 z-50 bg-forest-900/50 backdrop-blur-sm grid place-items-center p-4" onClick={() => setPreview(null)}>
-          <div className="card w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-5 py-3 border-b border-cream-200">
-              <div>
-                <h3 className="font-display font-extrabold text-lg text-forest-800">{preview.title}</h3>
-                <p className="text-xs text-forest-500">{preview.description}</p>
+      {preview && createPortal(
+        <div className="fixed inset-0 z-50 bg-forest-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onClick={() => setPreview(null)}>
+          <div className="card w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-float" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-cream-200 bg-white">
+              <div className="min-w-0 pr-2">
+                <h3 className="font-display font-extrabold text-base sm:text-lg text-forest-800 truncate">{preview.title}</h3>
+                <p className="text-xs text-forest-500 truncate">{preview.description}</p>
               </div>
-              <button onClick={() => setPreview(null)} className="p-2 rounded-xl hover:bg-cream-200"><X className="w-5 h-5" /></button>
+              <button onClick={() => setPreview(null)} className="p-2 rounded-xl hover:bg-cream-200 shrink-0" aria-label="Close preview">
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <div className="p-4 flex items-center justify-between gap-2 flex-wrap bg-cream-50 border-b border-cream-200">
-              <div className="flex gap-2 items-center">
+            <div className="p-3 sm:p-4 flex items-center justify-between gap-2 flex-wrap bg-cream-50 border-b border-cream-200">
+              <div className="flex gap-2 items-center flex-wrap">
                 {preview.variants && (
-                  <select value={variant} onChange={(e) => setVariant(e.target.value)} className="input !w-auto !py-1 text-xs">
+                  <select value={variant} onChange={(e) => setVariant(e.target.value)} className="input !w-auto !py-1.5 text-xs">
                     {preview.variants.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
                   </select>
                 )}
-                <button onClick={() => setSeed((s) => s + 1)} className="btn-secondary !py-1 text-xs">
+                <button onClick={() => setSeed((s) => s + 1)} className="btn-secondary !py-1.5 text-xs">
                   <RefreshCw className="w-3.5 h-3.5" /> New Version
                 </button>
               </div>
@@ -204,11 +207,12 @@ export default function Printables({ goView }: { goView?: (v: StudioView) => voi
                 <Printer className="w-3.5 h-3.5" /> Print PDF
               </button>
             </div>
-            <div className="flex-1 overflow-auto p-6 bg-cream-100 flex justify-center">
-              <div className="w-full max-w-lg shadow-card bg-white rounded-lg overflow-hidden" dangerouslySetInnerHTML={{ __html: previewSvg }} />
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-cream-100 flex justify-center items-start">
+              <div className="w-full max-w-lg shadow-card bg-white rounded-xl overflow-hidden" dangerouslySetInnerHTML={{ __html: previewSvg }} />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
