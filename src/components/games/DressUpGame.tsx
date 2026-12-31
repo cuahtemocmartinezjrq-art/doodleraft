@@ -366,25 +366,27 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
 
       {/* Main Split Stage: Daisy Full-Body Drop Zone + Clothing Closet */}
       <div className="relative z-10 grid md:grid-cols-12 gap-5 items-center">
-        {/* Daisy Stage */}
+        {/* Daisy Stage with Lush Watercolor Backdrop */}
         <div
           ref={dropZoneRef}
-          className={`md:col-span-5 rounded-3xl bg-white/60 backdrop-blur-sm border-2 p-4 flex flex-col items-center justify-end min-h-[320px] relative transition ${
-            draggingItem ? 'border-honey-400 ring-4 ring-honey-300/40 bg-white/80' : 'border-white/90'
+          className={`md:col-span-5 rounded-3xl border-2 p-4 flex flex-col items-center justify-end min-h-[340px] relative overflow-hidden transition ${
+            draggingItem ? 'border-honey-400 ring-4 ring-honey-300/40' : 'border-white/95'
           }`}
         >
-          {/* Cloudy Sky & Rain Puddle */}
+          <img
+            src={scenario === 'rainy' ? '/doodleraft/art/rainy-woodland-bg.jpg' : '/doodleraft/art/child-river-map.jpg'}
+            alt="DoodleRaft storybook environment"
+            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-85 pointer-events-none"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-white/75 via-white/25 to-transparent pointer-events-none" />
+
+          {/* Rain Puddle */}
           {scenario === 'rainy' && (
-            <>
-              <div className="absolute top-3 left-4 flex gap-2 opacity-80 pointer-events-none">
-                <div className="w-16 h-7 rounded-full bg-[#9BB6C7]" />
-                <div className="w-12 h-6 rounded-full bg-[#8AA7BA] -ml-6 mt-2" />
-              </div>
-              <div
-                aria-hidden="true"
-                className="w-44 h-8 rounded-full bg-[#78C2E0]/65 border-2 border-white/80 -mb-5 relative z-0"
-              />
-            </>
+            <div
+              aria-hidden="true"
+              className="w-44 h-8 rounded-full bg-[#78C2E0]/75 border-2 border-white/90 -mb-5 relative z-10 shadow-sm"
+            />
           )}
 
           <DaisyFullBodyRig
@@ -394,10 +396,10 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
             zipLevel={zipLevel}
             buttonsDone={buttonsDone}
             reduceMotion={config.reduceMotion}
-            className="w-56 h-64 relative z-10"
+            className="w-60 h-60 relative z-10"
           />
 
-          <div className="mt-2 text-xs font-extrabold text-forest-700 bg-white/85 px-3 py-1 rounded-full border border-cream-300">
+          <div className="mt-2 text-xs font-extrabold text-forest-800 bg-white/95 px-3.5 py-1 rounded-full border border-cream-300 shadow-sm relative z-10">
             {draggingItem
               ? (es ? '¡Suelta aquí sobre Daisy!' : 'Drop right onto Daisy!')
               : `${countWornMatches(worn)} / ${neededCount} ${es ? 'prendas listas' : 'items worn'}`}

@@ -32,7 +32,7 @@ export default function SettingsView() {
           </p>
         </div>
         <span className="inline-flex items-center rounded-full bg-sage px-3 py-1.5 text-xs font-extrabold text-forest-800 border border-white shadow-sm">
-          Version: v4.0 · Storybook River
+          Version: v5.0 · Storybook River
         </span>
       </div>
 
