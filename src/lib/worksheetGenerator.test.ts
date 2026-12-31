@@ -63,3 +63,19 @@ test('All four disciplines (OT, SLP, ABA, PT) are represented with physical obse
   const phys = ALL_WORKSHEET_TEMPLATES.filter((t) => t.physicalObservationOnly);
   assert.ok(phys.length >= 5, 'Expected physical observation disclaimers for motor/cutting/grasp sheets');
 });
+
+test('River maze is solvable, money search matches, and beginner scissors has no polygons', () => {
+  const maze = ALL_WORKSHEET_TEMPLATES.find((t) => t.id === 'river-maze')!;
+  const mazeBeg = maze.render({ level: 'beginner', language: 'en', variant: 'corridor', paper: 'letter', inkFriendly: false, showAnswerKey: true });
+  assert.ok(mazeBeg.answerKeySvg?.includes('<polyline points='), 'Maze answer key must contain solved BFS polyline');
+
+  const moneyMatches = ALL_WORKSHEET_TEMPLATES.filter(
+    (t) => t.functionalGoal.toLowerCase().includes('money') || t.skillCategory.toLowerCase().includes('money')
+  );
+  assert.ok(moneyMatches.length >= 1, 'Search for "money" must return at least 1 worksheet');
+
+  const scissors = ALL_WORKSHEET_TEMPLATES.find((t) => t.id === 'scissor-shapes')!;
+  const scBeg = scissors.render({ level: 'beginner', language: 'en', variant: 'lines', paper: 'letter', inkFriendly: false });
+  assert.equal(scBeg.stimuliCount, 3);
+  assert.ok(!scBeg.svg.includes('<polygon'), 'Beginner scissor sheet must not include geometric shapes');
+});

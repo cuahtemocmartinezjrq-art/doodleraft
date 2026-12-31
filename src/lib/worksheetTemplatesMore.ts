@@ -59,28 +59,36 @@ export const MORE_WORKSHEET_TEMPLATES: WorksheetTemplate[] = [
     ],
     hasAnswerKey: true,
     render: (opts: RenderOptions) => {
-      const regions = opts.level === 'beginner' ? 4 : opts.level === 'standard' ? 6 : 9;
+      const regions = opts.level === 'beginner' ? 4 : opts.level === 'standard' ? 6 : 8;
       const es = opts.language === 'es';
-      const colors = ['#91C9B5', '#FFC438', '#6EC6FF', '#ECA99B'];
-      const names = es ? ['1 = Verde', '2 = Amarillo', '3 = Azul', '4 = Coral'] : ['1 = Green', '2 = Yellow', '3 = Blue', '4 = Coral'];
-      let body = `<text x="36" y="152" font-size="13" font-weight="800" fill="#073D32">${names.join('   ·   ')}</text>`;
-      let keyBody = body;
-      const cols = opts.level === 'challenge' ? 3 : 2;
-      const rows = Math.ceil(regions / cols);
-      const bw = Math.floor(480 / cols);
-      const bh = Math.floor(460 / rows);
-      for (let i = 0; i < regions; i++) {
-        const r = Math.floor(i / cols);
-        const c = i % cols;
-        const x = 66 + c * bw;
-        const y = 180 + r * bh;
-        const num = (i % 4) + 1;
-        body += `<rect x="${x}" y="${y}" width="${bw - 12}" height="${bh - 12}" rx="18" fill="#FFFFFF" stroke="#073D32" stroke-width="2.2"/><text x="${x + (bw - 12) / 2}" y="${y + (bh - 12) / 2 + 8}" font-size="24" font-weight="900" fill="#073D32" text-anchor="middle">${num}</text>`;
-        keyBody += `<rect x="${x}" y="${y}" width="${bw - 12}" height="${bh - 12}" rx="18" fill="${opts.inkFriendly ? '#E5E5E5' : colors[num - 1]}" stroke="#073D32" stroke-width="2.2"/><text x="${x + (bw - 12) / 2}" y="${y + (bh - 12) / 2 + 8}" font-size="24" font-weight="900" fill="#073D32" text-anchor="middle">${num}</text>`;
-      }
+      const colors: Record<number, string> = { 1: '#92C7DF', 2: '#DCE9D8', 3: '#F2C56B', 4: '#CB785F' };
+      const names = es ? ['1 = Azul', '2 = Verde', '3 = Amarillo', '4 = Coral'] : ['1 = Blue', '2 = Green', '3 = Yellow', '4 = Coral'];
+      const legend = `<text x="36" y="150" font-size="13" font-weight="800" fill="#173C35">${names.join('   ·   ')}</text>`;
+
+      // Closed fillable regions of an original River Sailboat scene
+      const allRegions = [
+        { id: 'sky', num: 1, d: 'M48 176 H564 V410 H48 Z', lx: 110, ly: 230 },
+        { id: 'water', num: 1, d: 'M48 410 H564 V660 H48 Z', lx: 110, ly: 560 },
+        { id: 'sun', num: 3, d: 'M480 235 m-42,0 a42,42 0 1,0 84,0 a42,42 0 1,0 -84,0', lx: 480, ly: 242 },
+        { id: 'hull', num: 4, d: 'M165 430 H445 L405 510 H205 Z', lx: 305, ly: 478 },
+        { id: 'sail1', num: 3, d: 'M302 215 V415 H185 Z', lx: 260, ly: 365 },
+        { id: 'sail2', num: 2, d: 'M312 245 V415 H415 Z', lx: 348, ly: 375 },
+        { id: 'hill', num: 2, d: 'M48 410 Q160 330 280 410 Z', lx: 155, ly: 392 },
+        { id: 'flag', num: 4, d: 'M302 190 L352 204 L302 218 Z', lx: 318, ly: 208 },
+      ];
+      const active = allRegions.slice(0, regions);
+      const drawShapes = (colored: boolean) =>
+        active
+          .map(
+            (r) =>
+              `<path d="${r.d}" fill="${colored ? (opts.inkFriendly ? '#E5E5E5' : colors[r.num]) : '#FFFFFF'}" stroke="#173C35" stroke-width="2.4" stroke-linejoin="round"/>
+               <text x="${r.lx}" y="${r.ly}" font-size="18" font-weight="900" fill="#173C35" text-anchor="middle">${r.num}</text>`
+          )
+          .join('');
+
       return {
-        svg: frameSvg(opts, es ? 'Colorea por Número' : 'Color-by-Number', es ? 'Colorea cada espacio según el número.' : 'Match each number to its color.', '#006B60', body),
-        answerKeySvg: frameSvg(opts, es ? 'Colorea por Número' : 'Color-by-Number', es ? 'Ejemplo terminado.' : 'Completed color guide.', '#006B60', keyBody, true),
+        svg: frameSvg(opts, es ? 'Colorea por Número' : 'Color-by-Number Scene', es ? 'Colorea cada zona según el número.' : 'Match each number to its color in the legend.', '#267B70', legend + drawShapes(false)),
+        answerKeySvg: frameSvg(opts, es ? 'Colorea por Número' : 'Color-by-Number Scene', es ? 'Escena completada.' : 'Completed color guide.', '#267B70', legend + drawShapes(true), true),
         stimuliCount: regions,
       };
     },
@@ -297,9 +305,9 @@ export const MORE_WORKSHEET_TEMPLATES: WorksheetTemplate[] = [
     title: 'Shopping & Coin Counting',
     titleEs: 'Compras y Conteo de Monedas',
     discipline: 'OT',
-    skillCategory: 'IADLs',
-    functionalGoal: 'Count coins to match item prices within a budget',
-    functionalGoalEs: 'Contar monedas para pagar artículos dentro de un presupuesto',
+    skillCategory: 'Money & IADLs',
+    functionalGoal: 'Count money, coins, and bills to match item prices within a budget',
+    functionalGoalEs: 'Contar dinero y monedas para pagar artículos dentro de un presupuesto',
     ageRange: '7–10',
     developmentalAbility: 'developing',
     defaultCueing: 'visual',
@@ -539,25 +547,45 @@ export const MORE_WORKSHEET_TEMPLATES: WorksheetTemplate[] = [
     materialsEs: ['Tijeras escolares', 'Hoja impresa'],
     format: 'print',
     physicalObservationOnly: true,
-    therapistDirections: 'Observe thumb-up positioning and helper hand turning the paper. Screens cannot measure scissor grasp.',
-    therapistDirectionsEs: 'Observe el pulgar arriba y la mano auxiliar girando la hoja.',
+    therapistDirections: 'Adult supervision required. Observe thumb-up positioning and helper hand turning the paper. Screens cannot measure scissor grasp.',
+    therapistDirectionsEs: 'Requiere supervisión adulta. Observe el pulgar arriba y la mano auxiliar.',
     variants: [
-      { value: 'lines', label: 'Cutting Paths', labelEs: 'Líneas de Corte' },
+      { value: 'lines', label: 'Snips & Cutting Paths', labelEs: 'Cortes y Líneas' },
       { value: 'shapes', label: 'Cut-Out Shapes', labelEs: 'Recortar Figuras' },
     ],
     hasAnswerKey: false,
     render: (opts) => {
-      const count = opts.level === 'beginner' ? 3 : opts.level === 'standard' ? 5 : 6;
       const es = opts.language === 'es';
-      let body = '';
-      const kinds = ['straight', 'wavy', 'zigzag', 'loops', 'straight', 'zigzag'];
-      for (let i = 0; i < count; i++) {
-        const y = 170 + i * Math.floor(520 / count);
-        body += `<path d="${strokePath(kinds[i], 70, y, 470)}" fill="none" stroke="#073D32" stroke-width="2.5" stroke-dasharray="8 6"/>`;
+      let body = `<text x="36" y="148" font-size="11.5" font-weight="700" fill="#385750">${es ? 'Seguridad: usar tijeras escolares con supervisión de un adulto.' : 'Safety: use child-safe scissors with adult supervision.'}</text>`;
+      let stimuliCount = 3;
+      if (opts.level === 'beginner') {
+        stimuliCount = 3;
+        for (let i = 0; i < 3; i++) {
+          const y = 210 + i * 160;
+          body += `<rect x="64" y="${y - 45}" width="480" height="90" rx="10" fill="#FAF8F2" stroke="#B8C4C2" stroke-width="1.4"/>
+            <line x1="220" y1="${y - 45}" x2="220" y2="${y + 45}" stroke="#173C35" stroke-width="3" stroke-dasharray="8 6"/>
+            <line x1="390" y1="${y - 45}" x2="390" y2="${y + 45}" stroke="#173C35" stroke-width="3" stroke-dasharray="8 6"/>`;
+        }
+      } else if (opts.level === 'standard') {
+        stimuliCount = 5;
+        const kinds = ['straight', 'wavy', 'straight', 'wavy', 'straight'];
+        for (let i = 0; i < 5; i++) {
+          const y = 185 + i * 105;
+          body += `<path d="${strokePath(kinds[i], 70, y, 470)}" fill="none" stroke="#173C35" stroke-width="2.8" stroke-dasharray="8 6"/>`;
+        }
+      } else {
+        stimuliCount = 6;
+        for (let i = 0; i < 3; i++) {
+          const y = 180 + i * 85;
+          body += `<path d="${strokePath(i % 2 === 0 ? 'zigzag' : 'wavy', 70, y, 470)}" fill="none" stroke="#173C35" stroke-width="2.5" stroke-dasharray="8 6"/>`;
+        }
+        body += `<circle cx="135" cy="545" r="58" fill="none" stroke="#173C35" stroke-width="2.5" stroke-dasharray="8 6"/>
+          <rect x="248" y="487" width="116" height="116" fill="none" stroke="#173C35" stroke-width="2.5" stroke-dasharray="8 6"/>
+          <polygon points="480,487 540,603 420,603" fill="none" stroke="#173C35" stroke-width="2.5" stroke-dasharray="8 6"/>`;
       }
       return {
-        svg: frameSvg(opts, es ? 'Práctica de Tijeras' : 'Scissor Skills Practice', es ? 'Corta sobre la línea punteada.' : 'Cut carefully along each dashed line.', '#FF8A3D', body),
-        stimuliCount: count,
+        svg: frameSvg(opts, es ? 'Práctica de Tijeras' : 'Scissor Skills Practice', es ? 'Corta sobre la línea punteada.' : 'Cut carefully along each dashed line.', '#CB785F', body),
+        stimuliCount,
       };
     },
   }),

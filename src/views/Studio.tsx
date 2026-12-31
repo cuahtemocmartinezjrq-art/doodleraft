@@ -235,11 +235,11 @@ export default function Studio({ goView }: Props) {
       </header>
 
       {/* Purposeful Two-Column Workspace */}
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
+      <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
         {/* Left Column (7 cols): Restrained Session Overview + Scannable Timeline */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 min-w-0 space-y-6">
           {/* Restrained Session Overview Card */}
-          <section className="bg-white rounded-2xl border border-cream-300 p-5 sm:p-6 space-y-4">
+          <section className="bg-white rounded-2xl border border-cream-300 p-5 sm:p-6 space-y-4 overflow-hidden">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -262,13 +262,13 @@ export default function Studio({ goView }: Props) {
             </div>
 
             {/* Active Goal Selector & Progress Bar */}
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 min-w-0">
               {activePatient.goals.length > 0 && (
                 <select
                   value={selectedGoalId}
                   onChange={(e) => setSelectedGoalId(e.target.value)}
                   aria-label="Active plan-of-care goal"
-                  className="input !py-2 min-h-[44px] text-xs font-semibold bg-cream-50"
+                  className="input w-full max-w-full !py-2 min-h-[44px] text-xs font-semibold bg-cream-50 truncate"
                 >
                   {activePatient.goals.map((g) => (
                     <option key={g.id} value={g.id}>Goal ({g.discipline}): {g.title}</option>

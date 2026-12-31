@@ -177,24 +177,37 @@ export const WORKSHEET_TEMPLATES: WorksheetTemplate[] = [
     ],
     hasAnswerKey: false,
     render: (opts) => {
-      const count = LEVEL_COUNT[opts.level];
-      const ink = '#073D32';
+      const count = opts.level === 'beginner' ? 4 : opts.level === 'standard' ? 6 : 8;
+      const ink = '#173C35';
+      const strokeW = opts.level === 'beginner' ? 6.5 : opts.level === 'standard' ? 4.5 : 3.2;
+      const pathLen = opts.level === 'beginner' ? 320 : 440;
+      const kindForRow = (i: number) =>
+        opts.level === 'beginner'
+          ? 'straight'
+          : opts.level === 'standard'
+            ? (i % 2 === 0 ? 'wavy' : 'zigzag')
+            : (['straight', 'wavy', 'zigzag', 'loops'][i % 4]);
       let body = '';
       for (let i = 0; i < count; i++) {
         const y = 165 + i * Math.floor(540 / count);
-        body += `<path d="${strokePath(opts.variant, 64, y, 440)}" fill="none" stroke="${opts.inkFriendly ? '#555555' : '#5AAFD6'}" stroke-width="4.5" stroke-dasharray="2 10" stroke-linecap="round"/>`;
-        body += `<circle cx="64" cy="${y}" r="8" fill="${opts.inkFriendly ? '#333333' : '#006B60'}"/>`;
-        body += glyph('star', 536, y, ink, opts.inkFriendly);
+        const isCopyRow = opts.level === 'challenge' && i === count - 1;
+        if (isCopyRow) {
+          body += `<circle cx="64" cy="${y}" r="7" fill="#267B70"/><text x="84" y="${y + 5}" font-size="12" font-weight="700" fill="#173C35">Copy path on your own →</text>`;
+        } else {
+          body += `<path d="${strokePath(opts.variant === 'straight' ? kindForRow(i) : opts.variant, 64, y, pathLen)}" fill="none" stroke="${opts.inkFriendly ? '#555555' : '#267B70'}" stroke-width="${strokeW}" stroke-dasharray="2 10" stroke-linecap="round"/>`;
+          body += `<circle cx="64" cy="${y}" r="8" fill="#173C35"/><text x="82" y="${y - 10}" font-size="11" font-weight="800" fill="#267B70">→</text>`;
+          body += glyph('star', 64 + pathLen + 26, y, ink, opts.inkFriendly);
+        }
       }
       const es = opts.language === 'es';
       return {
-        svg: frameSvg(opts, es ? 'Trazos de Preescritura' : 'Prewriting Strokes', es ? 'Empieza en el punto y sigue el camino.' : 'Start at the dot and trace to the star.', '#006B60', body),
+        svg: frameSvg(opts, es ? 'Trazos de Preescritura' : 'Prewriting Strokes', es ? 'Empieza en el punto y sigue el camino.' : 'Start at the dot and trace to the star.', '#267B70', body),
         stimuliCount: count,
       };
     },
   },
 
-  /* 2. River Maze */
+  /* 2. River Maze (Verified Solvable DFS Maze) */
   {
     id: 'river-maze',
     title: 'River Path Maze',
@@ -233,34 +246,86 @@ export const WORKSHEET_TEMPLATES: WorksheetTemplate[] = [
     ],
     hasAnswerKey: true,
     render: (opts) => {
-      const cols = opts.level === 'beginner' ? 5 : opts.level === 'standard' ? 7 : 9;
-      const rows = opts.level === 'beginner' ? 5 : opts.level === 'standard' ? 7 : 9;
+      const cols = opts.level === 'beginner' ? 4 : opts.level === 'standard' ? 6 : 8;
+      const rows = opts.level === 'beginner' ? 4 : opts.level === 'standard' ? 6 : 8;
       const cell = Math.floor(420 / cols);
-      const ox = 92;
-      const oy = 175;
+      const ox = 96;
+      const oy = 180;
+      const seedBase = (opts.seed ?? 1) + (opts.variant === 'turns' ? 7 : opts.variant === 'bridge' ? 13 : 3);
+      let s = seedBase;
+      const nextRand = () => {
+        s = (s * 1664525 + 1013904223) % 4294967296;
+        return s / 4294967296;
+      };
+
+      type Cell = { t: boolean; r: boolean; b: boolean; l: boolean; v: boolean };
+      const grid: Cell[][] = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => ({ t: true, r: true, b: true, l: true, v: false }))
+      );
+      const dirs: [number, number, 't' | 'r' | 'b' | 'l', 't' | 'r' | 'b' | 'l'][] = [
+        [-1, 0, 't', 'b'],
+        [0, 1, 'r', 'l'],
+        [1, 0, 'b', 't'],
+        [0, -1, 'l', 'r'],
+      ];
+      const carve = (r: number, c: number) => {
+        grid[r][c].v = true;
+        const order = [...dirs].sort(() => nextRand() - 0.5);
+        for (const [dr, dc, w1, w2] of order) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !grid[nr][nc].v) {
+            grid[r][c][w1] = false;
+            grid[nr][nc][w2] = false;
+            carve(nr, nc);
+          }
+        }
+      };
+      carve(0, 0);
+
+      // Solve via BFS from (0,0) to (rows-1, cols-1)
+      const queue: [number, number, [number, number][]][] = [[0, 0, [[0, 0]]]];
+      const seen = new Set<string>(['0,0']);
+      let solution: [number, number][] = [[0, 0]];
+      while (queue.length > 0) {
+        const [r, c, path] = queue.shift()!;
+        if (r === rows - 1 && c === cols - 1) {
+          solution = path;
+          break;
+        }
+        for (const [dr, dc, w] of dirs) {
+          if (!grid[r][c][w]) {
+            const nr = r + dr;
+            const nc = c + dc;
+            const k = `${nr},${nc}`;
+            if (!seen.has(k)) {
+              seen.add(k);
+              queue.push([nr, nc, [...path, [nr, nc]]]);
+            }
+          }
+        }
+      }
+
       let walls = '';
-      for (let r = 0; r <= rows; r++) {
+      for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if (r === 0 && c === 0) continue;
-          if (r === rows && c === cols - 1) continue;
-          if (r === 0 || r === rows || ((r + c) % 2 === 0 && c < cols - 1)) {
-            walls += `<line x1="${ox + c * cell}" y1="${oy + r * cell}" x2="${ox + (c + 1) * cell}" y2="${oy + r * cell}" stroke="#073D32" stroke-width="3" stroke-linecap="round"/>`;
-          }
+          const x = ox + c * cell;
+          const y = oy + r * cell;
+          const q = grid[r][c];
+          if (q.t && !(r === 0 && c === 0)) walls += `<line x1="${x}" y1="${y}" x2="${x + cell}" y2="${y}" stroke="#173C35" stroke-width="3" stroke-linecap="round"/>`;
+          if (q.l) walls += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + cell}" stroke="#173C35" stroke-width="3" stroke-linecap="round"/>`;
+          if (r === rows - 1 && q.b && !(r === rows - 1 && c === cols - 1)) walls += `<line x1="${x}" y1="${y + cell}" x2="${x + cell}" y2="${y + cell}" stroke="#173C35" stroke-width="3" stroke-linecap="round"/>`;
+          if (c === cols - 1 && q.r) walls += `<line x1="${x + cell}" y1="${y}" x2="${x + cell}" y2="${y + cell}" stroke="#173C35" stroke-width="3" stroke-linecap="round"/>`;
         }
       }
-      for (let c = 0; c <= cols; c++) {
-        for (let r = 0; r < rows; r++) {
-          if (c === 0 || c === cols || ((r * 2 + c) % 3 === 0 && r < rows - 1)) {
-            walls += `<line x1="${ox + c * cell}" y1="${oy + r * cell}" x2="${ox + c * cell}" y2="${oy + (r + 1) * cell}" stroke="#073D32" stroke-width="3" stroke-linecap="round"/>`;
-          }
-        }
-      }
+
       const es = opts.language === 'es';
-      const labels = `<text x="${ox + 12}" y="${oy - 10}" font-size="13" font-weight="800" fill="#006B60">${es ? 'INICIO' : 'START'}</text><text x="${ox + cols * cell - 44}" y="${oy + rows * cell + 22}" font-size="13" font-weight="800" fill="#006B60">${es ? 'META' : 'FINISH'}</text>`;
-      const keyLine = `<path d="M${ox + cell / 2} ${oy - 4} V${oy + cell / 2} H${ox + (cols - 0.5) * cell} V${oy + rows * cell + 6}" fill="none" stroke="#E85A4F" stroke-width="4" stroke-dasharray="6 4"/>`;
+      const labels = `<text x="${ox + cell / 2}" y="${oy - 10}" font-size="13" font-weight="800" fill="#267B70" text-anchor="middle">${es ? 'INICIO' : 'START'}</text><text x="${ox + (cols - 0.5) * cell}" y="${oy + rows * cell + 22}" font-size="13" font-weight="800" fill="#267B70" text-anchor="middle">${es ? 'META' : 'FINISH'}</text>`;
+      const keyPts = solution.map(([r, c]) => `${ox + (c + 0.5) * cell},${oy + (r + 0.5) * cell}`).join(' ');
+      const keyLine = `<polyline points="${keyPts}" fill="none" stroke="#CB785F" stroke-width="4" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round"/>`;
       return {
-        svg: frameSvg(opts, es ? 'Laberinto del Río' : 'River Path Maze', es ? 'Encuentra la salida.' : 'Find the open path from Start to Finish.', '#006B60', walls + labels),
-        answerKeySvg: frameSvg(opts, es ? 'Laberinto del Río' : 'River Path Maze', es ? 'Ruta sugerida.' : 'Sample solution path.', '#006B60', walls + labels + keyLine, true),
+        svg: frameSvg(opts, es ? 'Laberinto del Río' : 'River Path Maze', es ? 'Encuentra la salida.' : 'Find the open path from Start to Finish.', '#267B70', walls + labels),
+        answerKeySvg: frameSvg(opts, es ? 'Laberinto del Río' : 'River Path Maze', es ? 'Ruta verificada.' : 'Verified solution path.', '#267B70', walls + labels + keyLine, true),
         stimuliCount: cols * rows,
       };
     },

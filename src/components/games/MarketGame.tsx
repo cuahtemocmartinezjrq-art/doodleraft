@@ -97,7 +97,7 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
     if (onList) {
       playChime('pop', config.soundEnabled);
       triggerMood('cheering', 1100);
-      onTrial('independent', Date.now() - startRef.current);
+      onTrial(config.showHints ? 'prompted' : 'independent', Date.now() - startRef.current, config.showHints ? 'Visual hint' : undefined);
       const msg = es
         ? pickLine([`¡Genial! ¡${item.labelEs} en la canasta!`, `¡Qué rico! ${item.labelEs} listo.`])
         : pickLine([`Yum! ${item.label} added to your basket!`, `Great eyes! Got the ${item.label}!`, `Quack! ${item.label} is in!`]);

@@ -110,7 +110,7 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
     if (node.isTarget) {
       playChime('pop', config.soundEnabled);
       triggerMood('cheering', 1100);
-      onTrial('independent', Date.now() - startRef.current);
+      onTrial(config.showHints ? 'prompted' : 'independent', Date.now() - startRef.current, config.showHints ? 'Visual hint' : undefined);
       startRef.current = Date.now();
       const next = [...found, node.id];
       setFound(next);
