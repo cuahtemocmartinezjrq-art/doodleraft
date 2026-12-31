@@ -1,11 +1,12 @@
-/* Flagship Game 2: Little River Market
- * Willow the Duckling's interactive grocery store & checkout cash register.
- * Supports shopping list selection, budget tracking, coin/bill counting, and change calculation. */
+/* Flagship Game 2: Little River Market (BabyBus-inspired iPad Checkout Edition)
+ * Features striped market awning, Willow the Duckling with voice & speech bubble,
+ * animated shopping basket, tactile coins & bills, coin SFX, and printed receipt! */
 
-import { useMemo, useRef, useState } from 'react';
-import { ShoppingBasket, Check, RotateCcw, Coins } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ShoppingBasket, Check, RotateCcw, Coins, Volume2 } from 'lucide-react';
 import { WillowDuck } from '@/components/Mascots';
-import { playChime } from '@/lib/sound';
+import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
+import { playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
 
 interface StoreItem {
@@ -28,22 +29,22 @@ const CATALOG: StoreItem[] = [
 ];
 
 const MONEY_DENOMS = [
-  { label: '$5', cents: 500, cls: 'bg-mint-200 border-forest-700 text-forest-900 px-4' },
-  { label: '$1', cents: 100, cls: 'bg-mint-100 border-forest-600 text-forest-900 px-4' },
-  { label: '25¢', cents: 25, cls: 'bg-cream-200 border-forest-400 text-forest-800 rounded-full w-12 h-12' },
-  { label: '10¢', cents: 10, cls: 'bg-cream-200 border-forest-400 text-forest-800 rounded-full w-11 h-11' },
-  { label: '5¢', cents: 5, cls: 'bg-cream-100 border-forest-300 text-forest-700 rounded-full w-11 h-11' },
+  { label: '$5', cents: 500, cls: 'bg-mint-200 border-forest-700 text-forest-900 px-5 rounded-2xl' },
+  { label: '$1', cents: 100, cls: 'bg-mint-100 border-forest-600 text-forest-900 px-5 rounded-2xl' },
+  { label: '25¢', cents: 25, cls: 'bg-cream-200 border-forest-500 text-forest-800 rounded-full w-14 h-14' },
+  { label: '10¢', cents: 10, cls: 'bg-cream-200 border-forest-400 text-forest-800 rounded-full w-12 h-12' },
+  { label: '5¢', cents: 5, cls: 'bg-cream-100 border-forest-400 text-forest-700 rounded-full w-12 h-12' },
 ];
-
-function fmt(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
-}
 
 const LISTS: { ids: string[]; budgetCents: number }[] = [
   { ids: ['apple', 'banana'], budgetCents: 300 },
   { ids: ['bread', 'cheese', 'apple'], budgetCents: 700 },
   { ids: ['milk', 'berries', 'carrot'], budgetCents: 1000 },
 ];
+
+function fmt(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`;
+}
 
 export default function MarketGame({ config, onTrial, onComplete }: PlayableGameProps) {
   const es = config.language === 'es';
@@ -52,8 +53,16 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
   const [step, setStep] = useState<'shop' | 'pay' | 'done'>('shop');
   const [basket, setBasket] = useState<string[]>([]);
   const [paidCents, setPaidCents] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [burst, setBurst] = useState(false);
+  const [speech, setSpeech] = useState(
+    es ? '¡Bienvenido al Mercado! Pon los artículos de tu lista en la canasta.' : 'Welcome to Little River Market! Tap items on your list!'
+  );
   const startRef = useRef(Date.now());
+
+  useEffect(() => {
+    speakPrompt(speech, config.language, config.soundEnabled);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   const listItems = useMemo(
     () => scenario.ids.map((id) => CATALOG.find((c) => c.id === id)!),
@@ -69,8 +78,8 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
   const hasAllList = scenario.ids.every((id) => basket.includes(id));
 
   const toggleItem = (item: StoreItem) => {
-    playChime('tap', config.soundEnabled);
     if (basket.includes(item.id)) {
+      playChime('tap', config.soundEnabled);
       setBasket(basket.filter((id) => id !== item.id));
       return;
     }
@@ -78,49 +87,51 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
     setBasket(next);
     const onList = scenario.ids.includes(item.id);
     if (onList) {
-      playChime('success', config.soundEnabled);
+      playChime('pop', config.soundEnabled);
       onTrial('independent', Date.now() - startRef.current);
-      setFeedback(es ? `¡${item.labelEs} está en tu lista!` : `${item.label} is on your list!`);
+      const msg = es ? `¡Genial! ¡${item.labelEs} en la canasta!` : `Yum! ${item.label} added to your basket!`;
+      setSpeech(msg);
     } else {
-      setFeedback(
-        es
-          ? `¡Cuidado! ${item.labelEs} no está en la lista.`
-          : `Check your list — ${item.label} wasn’t needed today.`
-      );
+      playChime('tryAgain', config.soundEnabled);
       onTrial('incorrect', Date.now() - startRef.current);
+      setSpeech(
+        es
+          ? `¡Ups! ${item.labelEs} no está en la lista. Toca otra vez para devolverlo.`
+          : `Oops! ${item.label} isn’t on the list — tap it again to put it back.`
+      );
     }
     startRef.current = Date.now();
   };
 
   const addMoney = (cents: number) => {
-    playChime('tap', config.soundEnabled);
+    playChime('coin', config.soundEnabled);
     setPaidCents((p) => p + cents);
-    setFeedback(null);
   };
 
   const checkoutPay = () => {
-    if (paidCents === basketTotal) {
+    if (paidCents === basketTotal || (paidCents > basketTotal && config.difficulty === 'challenge')) {
+      setBurst(true);
       playChime('celebrate', config.soundEnabled);
-      onTrial('independent', Date.now() - startRef.current, 'Exact payment');
-      setStep('done');
-    } else if (paidCents > basketTotal && config.difficulty === 'challenge') {
-      playChime('success', config.soundEnabled);
-      onTrial('independent', Date.now() - startRef.current, `Paid with change (${fmt(paidCents - basketTotal)})`);
-      setStep('done');
+      onTrial('independent', Date.now() - startRef.current, paidCents === basketTotal ? 'Exact payment' : `Paid with change`);
+      setSpeech(es ? '¡Pago perfecto! ¡Gracias por comprar!' : 'Perfect payment! Thank you for shopping!');
+      setTimeout(() => {
+        setBurst(false);
+        setStep('done');
+      }, config.reduceMotion ? 150 : 600);
     } else if (paidCents > basketTotal) {
       playChime('tryAgain', config.soundEnabled);
-      setFeedback(
+      setSpeech(
         es
-          ? `Pagaste ${fmt(paidCents - basketTotal)} de más. ¡Intenta el monto exacto o pulsa reiniciar!`
-          : `You handed ${fmt(paidCents - basketTotal)} extra — try matching the exact total ${fmt(basketTotal)}.`
+          ? `Diste ${fmt(paidCents - basketTotal)} de más. ¡Intenta el monto exacto ${fmt(basketTotal)}!`
+          : `You handed ${fmt(paidCents - basketTotal)} extra — try matching ${fmt(basketTotal)}!`
       );
-      onTrial('prompted', Date.now() - startRef.current, 'Overpayment adjustment');
+      onTrial('prompted', Date.now() - startRef.current);
     } else {
       playChime('tryAgain', config.soundEnabled);
-      setFeedback(
+      setSpeech(
         es
-          ? `Te faltan ${fmt(basketTotal - paidCents)}. ¡Agrega más monedas o billetes!`
-          : `You need ${fmt(basketTotal - paidCents)} more. Add another coin or bill!`
+          ? `Faltan ${fmt(basketTotal - paidCents)}. ¡Agrega más monedas o billetes!`
+          : `We still need ${fmt(basketTotal - paidCents)}. Tap another coin or bill!`
       );
       onTrial('incorrect', Date.now() - startRef.current);
     }
@@ -129,161 +140,145 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
   const changeDue = Math.max(0, paidCents - basketTotal);
 
   return (
-    <div className="rounded-3xl bg-gradient-to-b from-honey-100 via-cream-50 to-mint-50 p-5 sm:p-8 border-2 border-honey-300 shadow-card">
-      <div className="flex items-center justify-between gap-4 flex-wrap mb-5">
-        <div className="flex items-center gap-3">
-          <WillowDuck size={60} mood={step === 'done' ? 'cheering' : 'happy'} />
-          <div>
-            <h3 className="font-display font-extrabold text-xl text-forest-800">
-              {es ? 'Mercado del Río' : 'Little River Market'}
-            </h3>
-            <p className="text-xs font-semibold text-forest-500">
-              {es ? `Presupuesto: ${fmt(scenario.budgetCents)}` : `Budget: ${fmt(scenario.budgetCents)}`} ·{' '}
-              {es ? `Nivel: ${config.difficulty}` : `Level: ${config.difficulty}`}
-            </p>
-          </div>
-        </div>
+    <div className="rounded-[2rem] bg-gradient-to-b from-honey-100 via-cream-50 to-mint-50 border-4 border-white shadow-float overflow-hidden">
+      <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
 
-        <div className="flex items-center gap-2">
-          <span className={`badge ${overBudget ? 'bg-coral-200 text-coral-700' : 'bg-mint-200 text-forest-800'} text-xs py-1 px-3`}>
-            <ShoppingBasket className="w-3.5 h-3.5" /> {fmt(basketTotal)} / {fmt(scenario.budgetCents)}
-          </span>
-        </div>
+      {/* Cute striped market awning */}
+      <div className="h-6 w-full flex">
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div key={i} className={`flex-1 ${i % 2 === 0 ? 'bg-coral-300' : 'bg-white'}`} />
+        ))}
       </div>
 
-      {step === 'shop' && (
-        <div className="grid lg:grid-cols-3 gap-5">
-          {/* Shopping list */}
-          <div className="bg-white rounded-2xl p-4 border border-cream-300 shadow-soft space-y-3">
-            <div className="label !mb-0">{es ? 'Lista de compras' : 'Shopping List'}</div>
-            <ul className="space-y-2">
-              {listItems.map((it) => {
-                const got = basket.includes(it.id);
+      <div className="p-5 sm:p-8 space-y-5">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <WillowDuck size={68} mood={step === 'done' ? 'cheering' : 'happy'} />
+            <SpeechBubble speaker="Willow" text={speech} />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button onClick={() => speakPrompt(speech, config.language, true)} className="btn-secondary !py-1.5 !px-3 text-xs rounded-full">
+              <Volume2 className="w-3.5 h-3.5" />
+            </button>
+            <span className={`badge ${overBudget ? 'bg-coral-200 text-coral-700' : 'bg-mint-200 text-forest-900'} text-xs py-1.5 px-3`}>
+              <ShoppingBasket className="w-3.5 h-3.5" /> {fmt(basketTotal)} / {fmt(scenario.budgetCents)}
+            </span>
+          </div>
+        </div>
+
+        {step === 'shop' && (
+          <div className="grid lg:grid-cols-3 gap-5">
+            <div className="bg-white rounded-3xl p-5 border-2 border-cream-300 shadow-soft space-y-3">
+              <div className="label !mb-0">{es ? 'Lista de compras' : 'Shopping List'}</div>
+              <ul className="space-y-2">
+                {listItems.map((it) => {
+                  const got = basket.includes(it.id);
+                  return (
+                    <li
+                      key={it.id}
+                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl border-2 text-sm font-bold transition ${
+                        got ? 'bg-mint-100 border-mint-400 text-forest-800 line-through opacity-85' : 'bg-cream-50 border-cream-200 text-forest-700'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        {got ? <Check className="w-4 h-4 text-mint-600" /> : <span className="text-xl">{it.emoji}</span>}
+                        {es ? it.labelEs : it.label}
+                      </span>
+                      <span className="tabular-nums text-xs">{fmt(it.priceCents)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <button
+                onClick={() => {
+                  setStep('pay');
+                  setSpeech(es ? `¡Tu total es ${fmt(basketTotal)}! Toca las monedas para pagar.` : `Your total is ${fmt(basketTotal)}! Tap coins and bills to pay.`);
+                }}
+                disabled={!hasAllList || overBudget}
+                className="btn-primary w-full py-3 text-sm"
+              >
+                {es ? 'Ir a pagar →' : 'Go to Checkout →'}
+              </button>
+            </div>
+
+            <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {CATALOG.map((item) => {
+                const inBasket = basket.includes(item.id);
+                const isHint = config.showHints && scenario.ids.includes(item.id) && !inBasket;
                 return (
-                  <li
-                    key={it.id}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-sm font-bold ${
-                      got ? 'bg-mint-100 border-mint-300 text-forest-800 line-through opacity-80' : 'bg-cream-50 border-cream-200 text-forest-700'
+                  <button
+                    key={item.id}
+                    onClick={() => toggleItem(item)}
+                    className={`rounded-3xl p-4 border-2 flex flex-col items-center justify-center gap-2 transition-all active:scale-95 ${
+                      inBasket
+                        ? 'bg-mint-100 border-mint-500 scale-95'
+                        : isHint
+                          ? 'bg-white border-honey-400 ring-2 ring-honey-200 shadow-card'
+                          : 'bg-white border-cream-300 hover:border-forest-600 hover:-translate-y-1 shadow-card'
                     }`}
                   >
-                    <span className="flex items-center gap-2">
-                      {got ? <Check className="w-4 h-4 text-mint-600" /> : <span>{it.emoji}</span>}
-                      {es ? it.labelEs : it.label}
-                    </span>
-                    <span className="tabular-nums text-xs">{fmt(it.priceCents)}</span>
-                  </li>
+                    <span className="text-5xl">{item.emoji}</span>
+                    <span className="text-xs font-extrabold text-forest-800">{es ? item.labelEs : item.label}</span>
+                    <span className="badge bg-cream-100 text-forest-700 tabular-nums">{fmt(item.priceCents)}</span>
+                  </button>
                 );
               })}
-            </ul>
-            {feedback && (
-              <div className="rounded-xl bg-honey-100 px-3 py-2 text-xs font-bold text-forest-800">
-                {feedback}
-              </div>
-            )}
-            <button
-              onClick={() => {
-                setStep('pay');
-                setFeedback(null);
-              }}
-              disabled={!hasAllList || overBudget}
-              className="btn-primary w-full"
-            >
-              {es ? 'Ir a pagar →' : 'Go to Checkout →'}
-            </button>
-            {overBudget && (
-              <p className="text-xs font-bold text-coral-700">
-                {es ? '¡Te pasaste del presupuesto! Quita un artículo.' : 'Over budget! Tap an extra item to return it.'}
+            </div>
+          </div>
+        )}
+
+        {step === 'pay' && (
+          <div className="bg-white rounded-3xl p-6 border-2 border-mint-300 shadow-card space-y-5 max-w-xl mx-auto">
+            <div className="text-center">
+              <div className="label">{es ? 'Caja registradora' : 'Cash Register'}</div>
+              <div className="font-display font-black text-4xl text-forest-800 tabular-nums">{fmt(basketTotal)}</div>
+              <p className="text-sm font-semibold text-forest-500 mt-1">
+                {es ? 'Tu pago:' : 'You handed:'} <b className="text-forest-800 tabular-nums text-lg">{fmt(paidCents)}</b>
               </p>
-            )}
-          </div>
+            </div>
 
-          {/* Store shelves */}
-          <div className="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {CATALOG.map((item) => {
-              const inBasket = basket.includes(item.id);
-              const isHint = config.showHints && scenario.ids.includes(item.id) && !inBasket;
-              return (
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {MONEY_DENOMS.map((m) => (
                 <button
-                  key={item.id}
-                  onClick={() => toggleItem(item)}
-                  className={`rounded-2xl p-4 border-2 flex flex-col items-center justify-center gap-1.5 transition-all ${
-                    inBasket
-                      ? 'bg-mint-100 border-mint-500 scale-[0.98]'
-                      : isHint
-                        ? 'bg-white border-honey-400 shadow-soft'
-                        : 'bg-white border-cream-300 hover:border-forest-500 shadow-soft'
-                  }`}
+                  key={m.label}
+                  onClick={() => addMoney(m.cents)}
+                  className={`border-2 font-display font-extrabold text-base h-14 transition hover:-translate-y-1 active:scale-90 shadow-card flex items-center justify-center ${m.cls}`}
                 >
-                  <span className="text-4xl">{item.emoji}</span>
-                  <span className="text-xs font-extrabold text-forest-800">{es ? item.labelEs : item.label}</span>
-                  <span className="badge bg-cream-100 text-forest-700 tabular-nums">{fmt(item.priceCents)}</span>
+                  {m.label}
                 </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {step === 'pay' && (
-        <div className="bg-white rounded-3xl p-6 border-2 border-mint-200 shadow-soft space-y-5 max-w-xl mx-auto">
-          <div className="text-center">
-            <div className="label">{es ? 'Caja registradora' : 'Cash Register'}</div>
-            <div className="font-display font-black text-4xl text-forest-800 tabular-nums">
-              {fmt(basketTotal)}
+              ))}
             </div>
-            <p className="text-sm font-semibold text-forest-500 mt-1">
-              {es ? 'Tu pago:' : 'You handed:'} <b className="text-forest-800 tabular-nums">{fmt(paidCents)}</b>
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            {MONEY_DENOMS.map((m) => (
-              <button
-                key={m.label}
-                onClick={() => addMoney(m.cents)}
-                className={`border-2 font-display font-extrabold text-sm h-12 rounded-xl transition hover:-translate-y-0.5 active:scale-95 shadow-soft flex items-center justify-center ${m.cls}`}
-              >
-                {m.label}
+            <div className="flex gap-3 justify-center flex-wrap">
+              <button onClick={() => setPaidCents(0)} className="btn-secondary text-sm">
+                <RotateCcw className="w-4 h-4" /> {es ? 'Limpiar' : 'Clear'}
               </button>
-            ))}
-          </div>
-
-          {feedback && (
-            <div className="rounded-xl bg-honey-100 px-4 py-2.5 text-sm font-bold text-forest-800 text-center">
-              {feedback}
+              <button onClick={checkoutPay} className="btn-mint text-sm px-7">
+                <Coins className="w-4 h-4" /> {es ? 'Pagar ahora' : 'Pay Now'}
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          <div className="flex gap-2 justify-center flex-wrap">
-            <button onClick={() => setPaidCents(0)} className="btn-secondary text-sm">
-              <RotateCcw className="w-4 h-4" /> {es ? 'Limpiar' : 'Clear'}
-            </button>
-            <button onClick={checkoutPay} className="btn-primary text-sm px-6">
-              <Coins className="w-4 h-4" /> {es ? 'Pagar ahora' : 'Pay Now'}
+        {step === 'done' && (
+          <div className="bg-white rounded-3xl p-8 border-2 border-mint-300 shadow-card text-center max-w-md mx-auto space-y-4">
+            <div className="text-6xl">🧾✨</div>
+            <h4 className="font-display font-black text-2xl text-forest-800">{es ? '¡Compra completada!' : 'Great shopping!'}</h4>
+            <div className="bg-cream-50 rounded-2xl p-4 border border-dashed border-cream-300 text-xs font-mono text-forest-700 space-y-1">
+              <div>LITTLE RIVER MARKET RECEIPT</div>
+              <div>TOTAL: {fmt(basketTotal)} · PAID: {fmt(paidCents)}</div>
+              <div>CHANGE: {fmt(changeDue)}</div>
+            </div>
+            <button
+              onClick={() => onComplete(`Market checkout complete: ${fmt(basketTotal)} within ${fmt(scenario.budgetCents)} budget`)}
+              className="btn-mint w-full text-base py-3"
+            >
+              {es ? 'Guardar resultado →' : 'Collect River Sticker →'}
             </button>
           </div>
-        </div>
-      )}
-
-      {step === 'done' && (
-        <div className="bg-white rounded-3xl p-8 border-2 border-mint-300 shadow-soft text-center max-w-md mx-auto space-y-4">
-          <div className="text-5xl">🧾✨</div>
-          <h4 className="font-display font-black text-2xl text-forest-800">
-            {es ? '¡Compra completada!' : 'Great shopping!'}
-          </h4>
-          <p className="text-sm font-semibold text-forest-600">
-            {es
-              ? `Total: ${fmt(basketTotal)} · Pagaste: ${fmt(paidCents)} · Cambio: ${fmt(changeDue)}`
-              : `Total: ${fmt(basketTotal)} · Paid: ${fmt(paidCents)} · Change: ${fmt(changeDue)}`}
-          </p>
-          <button
-            onClick={() => onComplete(`Market checkout complete: ${fmt(basketTotal)} within ${fmt(scenario.budgetCents)} budget (change ${fmt(changeDue)})`)}
-            className="btn-mint w-full text-base py-3"
-          >
-            {es ? 'Guardar resultado →' : 'Collect River Sticker →'}
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

@@ -20,15 +20,29 @@ const FONT = 'font-family="Nunito, Arial, sans-serif"';
 
 const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
+const MINI_OLLIE = `<g transform="translate(534, 24) scale(0.42)">
+  <circle cx="60" cy="60" r="56" fill="#F1F9F6" stroke="#91C9B5" stroke-width="5"/>
+  <circle cx="34" cy="36" r="10" fill="#B58562" stroke="#5A3D28" stroke-width="3"/>
+  <circle cx="86" cy="36" r="10" fill="#B58562" stroke="#5A3D28" stroke-width="3"/>
+  <ellipse cx="60" cy="58" rx="32" ry="26" fill="#B58562" stroke="#5A3D28" stroke-width="3"/>
+  <ellipse cx="60" cy="65" rx="20" ry="13" fill="#FAF0E2"/>
+  <circle cx="46" cy="52" r="4.5" fill="#183F3B"/><circle cx="74" cy="52" r="4.5" fill="#183F3B"/>
+  <ellipse cx="60" cy="61" rx="5" ry="3.4" fill="#4A2F21"/>
+  <path d="M52 67 Q60 73 68 67" fill="none" stroke="#5A3D28" stroke-width="2.5" stroke-linecap="round"/>
+</g>`;
+
 export function sheet(title: string, subtitle: string, color: string, body: string, withName = true): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 612 792" ${FONT}>
-<rect width="612" height="792" fill="#fff"/>
-<rect width="612" height="14" fill="${color}"/>
-<text x="36" y="56" font-size="27" font-weight="800" fill="${INK}">${esc(title)}</text>
-${subtitle ? `<text x="36" y="78" font-size="12.5" fill="#6b7f8c">${esc(subtitle)}</text>` : ''}
-${withName ? `<text x="36" y="104" font-size="13" fill="${INK}">Name</text><line x1="76" y1="105" x2="300" y2="105" stroke="${INK}"/><text x="330" y="104" font-size="13" fill="${INK}">Date</text><line x1="364" y1="105" x2="560" y2="105" stroke="${INK}"/>` : ''}
+<rect width="612" height="792" fill="#FFFFFF"/>
+<rect x="14" y="14" width="584" height="764" rx="20" fill="#FDFCF9" stroke="${color}" stroke-width="3"/>
+<rect x="20" y="20" width="572" height="752" rx="16" fill="none" stroke="#E2DCCB" stroke-width="1.2" stroke-dasharray="6 4"/>
+<path d="M14 34 Q14 14 34 14 L578 14 Q598 14 598 34 L598 92 L14 92 Z" fill="${color}" opacity="0.12"/>
+${MINI_OLLIE}
+<text x="36" y="54" font-size="25" font-weight="900" fill="#183F3B">${esc(title)}</text>
+${subtitle ? `<text x="36" y="76" font-size="12" font-weight="700" fill="#4F6B66">${esc(subtitle)}</text>` : ''}
+${withName ? `<rect x="34" y="96" width="270" height="24" rx="8" fill="#FFFFFF" stroke="#D8D1C0" stroke-width="1.2"/><text x="44" y="112" font-size="11.5" font-weight="800" fill="#4F6B66">NAME:</text><rect x="316" y="96" width="206" height="24" rx="8" fill="#FFFFFF" stroke="#D8D1C0" stroke-width="1.2"/><text x="326" y="112" font-size="11.5" font-weight="800" fill="#4F6B66">DATE:</text>` : ''}
 ${body}
-<text x="306" y="780" font-size="9" fill="#9aa9b3" text-anchor="middle">DoodleRaft printable — supplements hands-on therapy; does not replace clinical judgment.</text>
+<text x="306" y="766" font-size="9" font-weight="700" fill="#7D928E" text-anchor="middle">DoodleRaft Studio Printable · Supplements hands-on therapy; does not replace clinical judgment.</text>
 </svg>`;
 }
 
@@ -323,30 +337,112 @@ const dataSheet = () => {
   return sheet('Trial Data Sheet', 'Clinician-completed tracking for any discipline.', '#2fb5a8', b, false);
 };
 
-const COLOR_BY: Record<string, { rows: string[]; colors: string[]; names: string[] }> = {
-  heart: {
-    rows: ['3113333113', '1211331111', '1211111111', '1111111111', '3111111113', '3311111133', '3331111333', '3333113333'],
-    colors: ['#ff5a6e', '#ffb3c1', '#9fd8f0'], names: ['Red', 'Pink', 'Blue'],
+const CBN_SCENES: Record<string, { label: string; keys: { num: number; name: string; hex: string }[]; art: string }> = {
+  dino: {
+    label: 'Friendly Dino',
+    keys: [
+      { num: 1, name: 'Sky Blue', hex: '#5AAFD6' },
+      { num: 2, name: 'Mint Green', hex: '#91C9B5' },
+      { num: 3, name: 'Honey Gold', hex: '#F6CE75' },
+      { num: 4, name: 'Coral', hex: '#ECA99B' },
+    ],
+    art: `
+      <rect x="46" y="210" width="520" height="390" rx="18" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.5"/>
+      <text x="82" y="255" font-size="24" font-weight="900" fill="#183F3B">1</text>
+      <path d="M46 510 Q306 465 566 510 L566 600 L46 600 Z" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.5"/>
+      <text x="90" y="566" font-size="24" font-weight="900" fill="#183F3B">3</text>
+      <path d="M180 515 Q175 405 275 405 Q340 405 352 330 Q358 265 420 270 Q462 275 456 318 Q450 345 406 345 Q394 445 412 515 L366 515 L366 470 L312 470 L312 515 L258 515 L258 470 L218 470 L218 515 Z" fill="#FFFFFF" stroke="#183F3B" stroke-width="3" stroke-linejoin="round"/>
+      <text x="280" y="452" font-size="26" font-weight="900" fill="#183F3B">2</text>
+      <ellipse cx="336" cy="426" rx="38" ry="26" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.5"/>
+      <text x="328" y="434" font-size="22" font-weight="900" fill="#183F3B">3</text>
+      <polygon points="215,405 234,370 252,405" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.5"/>
+      <polygon points="262,403 282,366 302,403" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.5"/>
+      <text x="275" y="396" font-size="16" font-weight="900" fill="#183F3B">4</text>
+      <circle cx="424" cy="300" r="5" fill="#183F3B"/>
+      <path d="M420 318 Q432 326 444 316" fill="none" stroke="#183F3B" stroke-width="2.5" stroke-linecap="round"/>
+    `,
   },
-  star: {
-    rows: ['333313333', '333111333', '333111333', '111111111', '311121113', '331111133', '331111133', '311131113', '311333113'],
-    colors: ['#ffd23f', '#ff9f1c', '#9fd8f0'], names: ['Yellow', 'Orange', 'Blue'],
+  boat: {
+    label: 'River Sailboat',
+    keys: [
+      { num: 1, name: 'Sky Blue', hex: '#5AAFD6' },
+      { num: 2, name: 'Mint Hill', hex: '#91C9B5' },
+      { num: 3, name: 'Honey Gold', hex: '#F6CE75' },
+      { num: 4, name: 'Coral Sail', hex: '#ECA99B' },
+    ],
+    art: `
+      <rect x="46" y="210" width="520" height="390" rx="18" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.5"/>
+      <text x="84" y="258" font-size="24" font-weight="900" fill="#183F3B">1</text>
+      <circle cx="476" cy="285" r="46" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.8"/>
+      <text x="468" y="294" font-size="24" font-weight="900" fill="#183F3B">3</text>
+      <path d="M46 470 Q200 415 360 470 L566 470 L566 600 L46 600 Z" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.8"/>
+      <text x="108" y="544" font-size="24" font-weight="900" fill="#183F3B">2</text>
+      <polygon points="306,272 306,434 432,434" fill="#FFFFFF" stroke="#183F3B" stroke-width="3"/>
+      <text x="342" y="400" font-size="24" font-weight="900" fill="#183F3B">4</text>
+      <path d="M220 448 L442 448 L406 508 L256 508 Z" fill="#FFFFFF" stroke="#183F3B" stroke-width="3"/>
+      <text x="322" y="488" font-size="24" font-weight="900" fill="#183F3B">3</text>
+    `,
+  },
+  rocket: {
+    label: 'Space Rocket',
+    keys: [
+      { num: 1, name: 'Deep Sky', hex: '#5AAFD6' },
+      { num: 2, name: 'Mint Body', hex: '#91C9B5' },
+      { num: 3, name: 'Gold Window', hex: '#F6CE75' },
+      { num: 4, name: 'Coral Fins', hex: '#ECA99B' },
+    ],
+    art: `
+      <rect x="46" y="210" width="520" height="390" rx="18" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.5"/>
+      <text x="82" y="255" font-size="24" font-weight="900" fill="#183F3B">1</text>
+      <circle cx="140" cy="330" r="42" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.8"/>
+      <text x="132" y="338" font-size="22" font-weight="900" fill="#183F3B">3</text>
+      <polygon points="246,438 194,515 260,492" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.8"/>
+      <polygon points="366,438 418,515 352,492" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.8"/>
+      <text x="214" y="492" font-size="18" font-weight="900" fill="#183F3B">4</text>
+      <path d="M306 245 Q382 325 366 492 L246 492 Q230 325 306 245 Z" fill="#FFFFFF" stroke="#183F3B" stroke-width="3"/>
+      <text x="298" y="460" font-size="24" font-weight="900" fill="#183F3B">2</text>
+      <circle cx="306" cy="365" r="34" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.8"/>
+      <text x="298" y="374" font-size="22" font-weight="900" fill="#183F3B">3</text>
+    `,
+  },
+  butterfly: {
+    label: 'Happy Butterfly',
+    keys: [
+      { num: 1, name: 'Sky Blue', hex: '#5AAFD6' },
+      { num: 2, name: 'Mint Body', hex: '#91C9B5' },
+      { num: 3, name: 'Honey Wing', hex: '#F6CE75' },
+      { num: 4, name: 'Coral Wing', hex: '#ECA99B' },
+    ],
+    art: `
+      <rect x="46" y="210" width="520" height="390" rx="18" fill="#FFFFFF" stroke="#183F3B" stroke-width="2.5"/>
+      <text x="82" y="255" font-size="24" font-weight="900" fill="#183F3B">1</text>
+      <ellipse cx="212" cy="355" rx="82" ry="64" fill="#FFFFFF" stroke="#183F3B" stroke-width="3"/>
+      <ellipse cx="400" cy="355" rx="82" ry="64" fill="#FFFFFF" stroke="#183F3B" stroke-width="3"/>
+      <text x="202" y="365" font-size="26" font-weight="900" fill="#183F3B">4</text>
+      <ellipse cx="228" cy="472" rx="64" ry="52" fill="#FFFFFF" stroke="#183F3B" stroke-width="3"/>
+      <ellipse cx="384" cy="472" rx="64" ry="52" fill="#FFFFFF" stroke="#183F3B" stroke-width="3"/>
+      <text x="218" y="480" font-size="26" font-weight="900" fill="#183F3B">3</text>
+      <rect x="288" y="305" width="36" height="196" rx="18" fill="#FFFFFF" stroke="#183F3B" stroke-width="3"/>
+      <text x="298" y="410" font-size="22" font-weight="900" fill="#183F3B">2</text>
+    `,
   },
 };
+
 const colorByNumber = (k: string) => {
-  const d = COLOR_BY[k] ?? COLOR_BY.heart;
-  const rows = d.rows, w = rows[0].length, cs = 46, ox = (612 - w * cs) / 2;
-  let b = '';
-  rows.forEach((r, y) =>
-    [...r].forEach((ch, x) => {
-      b += `<rect x="${ox + x * cs}" y="${140 + y * cs}" width="${cs}" height="${cs}" fill="#fff" stroke="#9aa9b3"/>` + T(ox + x * cs + cs / 2, 140 + y * cs + cs / 2 + 7, 20, ch);
+  const sc = CBN_SCENES[k] ?? CBN_SCENES.dino;
+  const keyBoxes = sc.keys
+    .map((item, idx) => {
+      const x = 46 + idx * 132;
+      return `<rect x="${x}" y="138" width="122" height="54" rx="12" fill="#FFFFFF" stroke="#D8D1C0" stroke-width="1.5"/>
+        <circle cx="${x + 26}" cy="165" r="16" fill="${item.hex}" stroke="#183F3B" stroke-width="1.8"/>
+        <text x="${x + 26}" y="171" font-size="16" font-weight="900" text-anchor="middle" fill="#183F3B">${item.num}</text>
+        <text x="${x + 50}" y="169" font-size="12" font-weight="800" fill="#183F3B">${esc(item.name)}</text>`;
     })
-  );
-  const ky = 140 + rows.length * cs + 50;
-  d.names.forEach((n, i) => {
-    b += `<circle cx="${130 + i * 150}" cy="${ky}" r="22" fill="${d.colors[i]}" stroke="${INK}"/>` + T(130 + i * 150, ky + 7, 20, String(i + 1)) + T(130 + i * 150, ky + 48, 15, n);
-  });
-  return sheet('Color by Number', 'Color each square using the key.', '#ff6f91', b);
+    .join('');
+
+  const body = `${keyBoxes}${sc.art}
+    <text x="306" y="642" font-size="13" font-weight="800" text-anchor="middle" fill="#4F6B66">Tip: Use crayons or markers! Match each number to its color key above.</text>`;
+  return sheet(`Color by Number · ${sc.label}`, 'Match each number to the color key and bring the picture to life.', '#ECA99B', body);
 };
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -371,7 +467,7 @@ export const WORKSHEETS: Worksheet[] = [
   { id: 'tok', title: 'Token Board', emoji: '⭐', color: '#ffb703', minutes: 3, description: 'Reward box plus cut-out star tokens.', areas: { ABA: ['Reinforcement'] }, variants: [{ value: '5', label: '5 tokens' }, { value: '10', label: '10 tokens' }], generate: tokenBoard },
   { id: 'ft', title: 'First / Then Board', emoji: '➡️', color: '#ff8a3d', minutes: 3, description: 'Simple visual support for transitions.', areas: { ABA: ['Reinforcement'], OT: ['Transitions'] }, generate: firstThen },
   { id: 'data', title: 'Trial Data Sheet', emoji: '📊', color: '#2fb5a8', minutes: 0, description: '10-trial grid with prompt codes.', areas: { OT: ['Data Collection'], SLP: ['Data Collection'], ABA: ['Data Collection'] }, generate: dataSheet },
-  { id: 'cbn', title: 'Color by Number', emoji: '🎨', color: '#ff6f91', minutes: 8, description: 'Match each number to a color key.', areas: { OT: ['Visual Motor', 'Fine Motor'], ABA: ['Matching and Patterns'] }, variants: [{ value: 'heart', label: 'Heart' }, { value: 'star', label: 'Star' }], generate: colorByNumber },
+  { id: 'cbn', title: 'Color by Number', emoji: '🎨', color: '#ECA99B', minutes: 8, description: 'Illustrated Color-by-Number scenes with numbered color keys.', areas: { OT: ['Visual Motor', 'Fine Motor'], ABA: ['Matching and Patterns'] }, variants: [{ value: 'dino', label: 'Friendly Dino' }, { value: 'boat', label: 'River Sailboat' }, { value: 'rocket', label: 'Space Rocket' }, { value: 'butterfly', label: 'Happy Butterfly' }], generate: colorByNumber },
 ];
 
 export function goalAreas(ws: Worksheet): string[] {

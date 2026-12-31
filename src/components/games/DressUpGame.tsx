@@ -1,11 +1,11 @@
-/* Flagship Game 1: DoodleRaft Dress-Up Adventure
- * Original mascot Ollie the Otter gets ready for sunny, rainy, or snowy river weather.
- * Includes weather-smart clothing choice, sequencing, and a simulated zipper/button step.
- * Clearly distinguishes simulated knowledge from actual physical dressing. */
+/* Flagship Game 1: DoodleRaft Dress-Up Adventure (BabyBus-inspired iPad Edition)
+ * Features Ollie the Otter with live speech bubbles, natural voice replay,
+ * tap-or-drag clothing cards, interactive zipper/buckle fasteners, and SparkleBurst FX. */
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, Sparkles, Sun, CloudRain, Snowflake } from 'lucide-react';
+import { Check, Sparkles, Sun, CloudRain, Snowflake, Volume2 } from 'lucide-react';
 import { OllieOtter } from '@/components/Mascots';
+import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { playChime, speakPrompt } from '@/lib/sound';
 import type { PlayableGameProps } from '@/components/games/types';
 
@@ -18,25 +18,24 @@ interface ClothingItem {
   emoji: string;
   slot: 'top' | 'hat' | 'boots' | 'sunglasses' | 'backpack';
   forWeather: WeatherId[];
-  orderStep: number;
 }
 
 const ITEMS: ClothingItem[] = [
-  { id: 'tshirt', label: 'T-Shirt', labelEs: 'Camiseta', emoji: '👕', slot: 'top', forWeather: ['sunny'], orderStep: 1 },
-  { id: 'raincoat', label: 'Raincoat', labelEs: 'Impermeable', emoji: '🧥', slot: 'top', forWeather: ['rainy'], orderStep: 1 },
-  { id: 'coat', label: 'Winter Coat', labelEs: 'Abrigo', emoji: '🧤', slot: 'top', forWeather: ['snowy'], orderStep: 1 },
-  { id: 'sunhat', label: 'Sun Hat', labelEs: 'Sombrero', emoji: '👒', slot: 'hat', forWeather: ['sunny'], orderStep: 2 },
-  { id: 'rainhat', label: 'Rain Hat', labelEs: 'Gorro Lluvia', emoji: '⛑️', slot: 'hat', forWeather: ['rainy'], orderStep: 2 },
-  { id: 'beanie', label: 'Warm Beanie', labelEs: 'Gorro', emoji: '🧶', slot: 'hat', forWeather: ['snowy'], orderStep: 2 },
-  { id: 'boots', label: 'Rain Boots', labelEs: 'Botas', emoji: '🥾', slot: 'boots', forWeather: ['rainy', 'snowy'], orderStep: 3 },
-  { id: 'sunglasses', label: 'Sunglasses', labelEs: 'Gafas', emoji: '🕶️', slot: 'sunglasses', forWeather: ['sunny'], orderStep: 3 },
-  { id: 'backpack', label: 'Adventure Pack', labelEs: 'Mochila', emoji: '🎒', slot: 'backpack', forWeather: ['sunny', 'rainy', 'snowy'], orderStep: 4 },
+  { id: 'tshirt', label: 'T-Shirt', labelEs: 'Camiseta', emoji: '👕', slot: 'top', forWeather: ['sunny'] },
+  { id: 'raincoat', label: 'Raincoat', labelEs: 'Impermeable', emoji: '🧥', slot: 'top', forWeather: ['rainy'] },
+  { id: 'coat', label: 'Winter Coat', labelEs: 'Abrigo', emoji: '🧣', slot: 'top', forWeather: ['snowy'] },
+  { id: 'sunhat', label: 'Sun Hat', labelEs: 'Sombrero', emoji: '👒', slot: 'hat', forWeather: ['sunny'] },
+  { id: 'rainhat', label: 'Rain Hat', labelEs: 'Gorro Lluvia', emoji: '⛑️', slot: 'hat', forWeather: ['rainy'] },
+  { id: 'beanie', label: 'Warm Beanie', labelEs: 'Gorro', emoji: '🧶', slot: 'hat', forWeather: ['snowy'] },
+  { id: 'boots', label: 'Rain Boots', labelEs: 'Botas', emoji: '🥾', slot: 'boots', forWeather: ['rainy', 'snowy'] },
+  { id: 'sunglasses', label: 'Sunglasses', labelEs: 'Gafas', emoji: '🕶️', slot: 'sunglasses', forWeather: ['sunny'] },
+  { id: 'backpack', label: 'Adventure Pack', labelEs: 'Mochila', emoji: '🎒', slot: 'backpack', forWeather: ['sunny', 'rainy', 'snowy'] },
 ];
 
 const WEATHER_META: Record<WeatherId, { label: string; labelEs: string; bg: string; icon: typeof Sun; tip: string; tipEs: string }> = {
-  sunny: { label: 'Sunny Day!', labelEs: '¡Día Soleado!', bg: 'from-honey-100 via-cream-50 to-mint-100', icon: Sun, tip: 'It is warm and bright outside.', tipEs: 'Hace calor y hay sol afuera.' },
-  rainy: { label: 'Rainy River!', labelEs: '¡Día de Lluvia!', bg: 'from-sky-100 via-cream-50 to-mint-100', icon: CloudRain, tip: 'Puddles are waiting outside!', tipEs: '¡Hay charcos y lluvia afuera!' },
-  snowy: { label: 'Snowy Trail!', labelEs: '¡Día de Nieve!', bg: 'from-sky-100 via-white to-forest-50', icon: Snowflake, tip: 'It is chilly and snowy today.', tipEs: 'Hace frío y cae nieve hoy.' },
+  sunny: { label: 'Sunny River Day!', labelEs: '¡Día Soleado!', bg: 'from-honey-100 via-cream-50 to-mint-100', icon: Sun, tip: 'Warm & bright! Let’s stay cool.', tipEs: '¡Hace sol! Vamos a vestirnos frescos.' },
+  rainy: { label: 'Rainy Puddle Day!', labelEs: '¡Día de Lluvia!', bg: 'from-sky-100 via-cream-50 to-mint-100', icon: CloudRain, tip: 'Splashy puddles outside!', tipEs: '¡Hay charcos divertidos afuera!' },
+  snowy: { label: 'Snowy Trail Day!', labelEs: '¡Día de Nieve!', bg: 'from-sky-100 via-white to-mint-50', icon: Snowflake, tip: 'Brrr! Let’s bundle up warm.', tipEs: '¡Hace frío! A abrigarse.' },
 };
 
 const WEATHER_ORDER: WeatherId[] = ['rainy', 'sunny', 'snowy'];
@@ -53,7 +52,8 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
   const [phase, setPhase] = useState<'dress' | 'fastener'>('dress');
   const [zipLevel, setZipLevel] = useState(0);
   const [buttonsDone, setButtonsDone] = useState<boolean[]>([false, false, false]);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [burst, setBurst] = useState(false);
+  const [speech, setSpeech] = useState<string>(es ? `¡Ayúdame a vestirme para un ${meta.labelEs}!` : `Help me dress for a ${meta.label}!`);
   const [usedHint, setUsedHint] = useState(false);
   const roundStart = useRef(Date.now());
 
@@ -63,8 +63,9 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
 
   useEffect(() => {
     const promptText = es
-      ? `¡Ayuda a Ollie a vestirse para un ${meta.labelEs}`
-      : `Help Ollie get dressed for a ${meta.label}`;
+      ? `¡Hola! Ayuda a Ollie a vestirse para un ${meta.labelEs}`
+      : `Hi! Help Ollie get dressed for a ${meta.label}`;
+    setSpeech(promptText);
     speakPrompt(promptText, config.language, config.soundEnabled);
     roundStart.current = Date.now();
   }, [weather, es, meta.label, meta.labelEs, config.language, config.soundEnabled]);
@@ -74,50 +75,59 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
     if (worn[item.slot] === item.id) return;
 
     if (isMatch) {
-      playChime('success', config.soundEnabled);
+      playChime('pop', config.soundEnabled);
       onTrial(usedHint ? 'prompted' : 'independent', Date.now() - roundStart.current, usedHint ? 'Visual hint' : undefined);
       setUsedHint(false);
       roundStart.current = Date.now();
       const nextWorn = { ...worn, [item.slot]: item.id };
       setWorn(nextWorn);
-      setFeedback(es ? `¡Genial! ${item.labelEs} listo.` : `Nice choice! ${item.label} is on.`);
+      const msg = es ? `¡Me encanta! ¡${item.labelEs} puesto!` : `Yay! ${item.label} fits great!`;
+      setSpeech(msg);
+      speakPrompt(msg, config.language, config.soundEnabled);
 
       const allDone = needed.every((n) => nextWorn[n.slot] === n.id);
       if (allDone) {
+        setBurst(true);
+        playChime('success', config.soundEnabled);
         setTimeout(() => {
+          setBurst(false);
           setPhase('fastener');
           setZipLevel(0);
           setButtonsDone([false, false, false]);
-          setFeedback(null);
-        }, config.reduceMotion ? 200 : 650);
+          const nextMsg = weather === 'sunny'
+            ? (es ? '¡Ahora abrocha los 3 broches!' : 'Now tap all 3 pack buckles!')
+            : (es ? '¡Ahora sube el cierre!' : 'Now zip up my jacket!');
+          setSpeech(nextMsg);
+          speakPrompt(nextMsg, config.language, config.soundEnabled);
+        }, config.reduceMotion ? 200 : 750);
       }
     } else {
       playChime('tryAgain', config.soundEnabled);
       onTrial('incorrect', Date.now() - roundStart.current);
-      setFeedback(
-        es
-          ? `Hmm, prueba algo para ${meta.labelEs.toLowerCase()}`
-          : `Good try! Let’s pick something that matches ${meta.label.toLowerCase()}`
-      );
+      const msg = es
+        ? `¡Buen intento! Escoge algo para ${meta.labelEs.toLowerCase()}`
+        : `Good try! Let’s pick something for a ${meta.label.toLowerCase()}`;
+      setSpeech(msg);
       if (config.showHints) setUsedHint(true);
     }
   };
 
   const finishRound = () => {
+    setBurst(true);
     playChime('celebrate', config.soundEnabled);
-    if (roundIdx + 1 >= totalScenarios) {
-      onComplete(`Completed ${totalScenarios} weather outfit & fastener sequence(s)`);
-    } else {
-      setRoundIdx((i) => i + 1);
-      setWorn({});
-      setPhase('dress');
-      setFeedback(null);
-    }
+    setTimeout(() => {
+      setBurst(false);
+      if (roundIdx + 1 >= totalScenarios) {
+        onComplete(`Completed ${totalScenarios} weather outfit & fastener sequence(s)`);
+      } else {
+        setRoundIdx((i) => i + 1);
+        setWorn({});
+        setPhase('dress');
+      }
+    }, config.reduceMotion ? 150 : 600);
   };
 
-  const fastenerDone = weather === 'sunny'
-    ? buttonsDone.every(Boolean)
-    : zipLevel >= 100;
+  const fastenerDone = weather === 'sunny' ? buttonsDone.every(Boolean) : zipLevel >= 100;
 
   const visibleOptions = config.choices === 2
     ? [...needed.slice(0, 2), ...ITEMS.filter((i) => !needed.includes(i)).slice(0, 1)]
@@ -126,9 +136,11 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
       : [...needed, ...ITEMS.filter((i) => !needed.some((n) => n.id === i.id)).slice(0, 3)];
 
   return (
-    <div className={`rounded-3xl bg-gradient-to-b ${meta.bg} p-5 sm:p-8 border-2 border-mint-200 shadow-card`}>
+    <div className={`rounded-[2rem] bg-gradient-to-b ${meta.bg} p-5 sm:p-8 border-4 border-white shadow-float relative overflow-hidden`}>
+      <SparkleBurst active={burst} reduceMotion={config.reduceMotion} />
+
       <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
-        <div className="flex items-center gap-2.5 bg-white/90 px-4 py-2 rounded-2xl border border-cream-300 shadow-soft">
+        <div className="flex items-center gap-2.5 bg-white/95 px-4 py-2 rounded-2xl border border-cream-300 shadow-soft">
           <WeatherIcon className="w-5 h-5 text-forest-700" />
           <div>
             <div className="font-display font-extrabold text-forest-800 text-sm">{es ? meta.labelEs : meta.label}</div>
@@ -136,21 +148,35 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="badge bg-white/90 text-forest-700 border border-cream-300">
+          <button
+            onClick={() => speakPrompt(speech, config.language, true)}
+            className="btn-secondary !py-1.5 !px-3 text-xs rounded-full"
+            title="Hear Ollie"
+          >
+            <Volume2 className="w-3.5 h-3.5" /> {es ? 'Escuchar' : 'Hear Ollie'}
+          </button>
+          <span className="badge bg-white/95 text-forest-700 border border-cream-300 py-1.5 px-3">
             {es ? `Escena ${roundIdx + 1}/${totalScenarios}` : `Outfit ${roundIdx + 1}/${totalScenarios}`}
           </span>
-          {config.theme === 'dinosaurs' && (
-            <span className="badge bg-mint-200 text-forest-800">🦕 Dino Mode</span>
-          )}
         </div>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6 items-center">
-        {/* Ollie Stage */}
-        <div className="flex flex-col items-center justify-center bg-white/75 backdrop-blur rounded-3xl p-6 border border-white shadow-soft min-h-[280px]">
+        {/* Ollie interactive drop/tap stage */}
+        <div
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text/plain');
+            const found = ITEMS.find((it) => it.id === id);
+            if (found) tryItem(found);
+          }}
+          className="flex flex-col items-center justify-center bg-white/85 backdrop-blur rounded-[2rem] p-6 border-2 border-white shadow-card min-h-[320px] gap-3"
+        >
+          <SpeechBubble speaker="Ollie" text={speech} />
           <OllieOtter
-            size={170}
-            mood={phase === 'fastener' && fastenerDone ? 'cheering' : feedback?.startsWith('Nice') || feedback?.startsWith('¡Genial') ? 'waving' : 'happy'}
+            size={185}
+            mood={phase === 'fastener' && fastenerDone ? 'cheering' : Object.keys(worn).length > 0 ? 'waving' : 'happy'}
             animate={!config.reduceMotion}
             outfit={{
               hat: (worn.hat as 'none' | 'sunhat' | 'rainhat' | 'beanie') ?? 'none',
@@ -161,32 +187,24 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
               scarf: !worn.top,
             }}
           />
-          <div className="mt-3 flex gap-1.5 flex-wrap justify-center">
+          <div className="flex gap-1.5 flex-wrap justify-center">
             {needed.map((it) => {
               const done = worn[it.slot] === it.id;
               return (
-                <span
-                  key={it.id}
-                  className={`badge ${done ? 'bg-mint-300 text-forest-900' : 'bg-cream-200 text-forest-500'}`}
-                >
+                <span key={it.id} className={`badge ${done ? 'bg-mint-300 text-forest-900' : 'bg-cream-200 text-forest-500'}`}>
                   {done && <Check className="w-3 h-3" />}
                   {es ? it.labelEs : it.label}
                 </span>
               );
             })}
           </div>
-          {feedback && (
-            <div className="mt-3 text-sm font-bold text-forest-700 bg-honey-100 px-4 py-1.5 rounded-full">
-              {feedback}
-            </div>
-          )}
         </div>
 
-        {/* Right interaction panel */}
+        {/* Wardrobe or Fastener */}
         {phase === 'dress' ? (
           <div className="space-y-4">
             <h3 className="font-display font-extrabold text-xl text-forest-800">
-              {es ? 'Elige la ropa correcta para Ollie:' : 'Tap the right clothes for Ollie:'}
+              {es ? 'Toca o arrastra la ropa hacia Ollie:' : 'Tap or drag clothes onto Ollie:'}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {visibleOptions.map((item) => {
@@ -198,40 +216,35 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData('text/plain', item.id)}
                     onClick={() => tryItem(item)}
-                    className={`rounded-2xl p-4 border-2 flex flex-col items-center gap-1.5 transition-all ${
-                      config.targetSize === 'large' ? 'min-h-[112px]' : 'min-h-[92px]'
+                    className={`rounded-3xl p-4 border-2 flex flex-col items-center gap-2 transition-all active:scale-95 ${
+                      config.targetSize === 'large' ? 'min-h-[120px]' : 'min-h-[104px]'
                     } ${
                       isWorn
-                        ? 'bg-mint-100 border-mint-400 opacity-65'
+                        ? 'bg-mint-100 border-mint-400 opacity-65 scale-95'
                         : isHinted
-                          ? 'bg-honey-100 border-honey-400 ring-2 ring-honey-300'
-                          : 'bg-white border-cream-300 hover:border-forest-500 hover:-translate-y-0.5 shadow-soft'
+                          ? 'bg-honey-100 border-honey-400 ring-4 ring-honey-200 animate-bob'
+                          : 'bg-white border-cream-300 hover:border-forest-600 hover:-translate-y-1 shadow-card'
                     }`}
                   >
-                    <span className="text-3xl">{item.emoji}</span>
-                    <span className="text-xs font-bold text-forest-800 text-center">
+                    <span className="text-4xl">{item.emoji}</span>
+                    <span className="text-xs font-extrabold text-forest-800 text-center">
                       {es ? item.labelEs : item.label}
                     </span>
                   </button>
                 );
               })}
             </div>
-            <p className="text-[11px] text-forest-500/80">
-              {es
-                ? 'Nota: Juego simulado para secuencia y vocabulario; no reemplaza la práctica física real.'
-                : 'Note: Builds cognitive sequencing and dressing vocabulary; pair with real clothing for physical motor practice.'}
-            </p>
           </div>
         ) : (
-          <div className="bg-white rounded-3xl p-6 border-2 border-honey-300 shadow-soft space-y-5">
+          <div className="bg-white rounded-3xl p-6 border-2 border-honey-300 shadow-card space-y-5">
             <div>
               <span className="badge bg-honey-200 text-forest-900 mb-2">
                 <Sparkles className="w-3 h-3" /> {es ? 'Paso final' : 'Final step'}
               </span>
               <h3 className="font-display font-extrabold text-xl text-forest-800">
                 {weather === 'sunny'
-                  ? (es ? 'Abrocha los 3 broches de la mochila' : 'Snap all 3 pack buckles!')
-                  : (es ? 'Sube el cierre hasta arriba' : 'Zip up Ollie’s jacket!')}
+                  ? (es ? '¡Toca los 3 broches de la mochila!' : 'Snap all 3 pack buckles!')
+                  : (es ? '¡Sube el cierre hasta arriba!' : 'Zip up Ollie’s jacket!')}
               </h3>
             </div>
 
@@ -244,25 +257,22 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
                       const next = [...buttonsDone];
                       next[i] = true;
                       setButtonsDone(next);
-                      playChime('tap', config.soundEnabled);
+                      playChime('pop', config.soundEnabled);
                     }}
-                    className={`w-20 h-20 rounded-full border-4 font-display font-extrabold text-lg transition-all ${
+                    className={`w-20 h-20 rounded-full border-4 font-display font-extrabold text-xl transition-all active:scale-90 ${
                       ok
-                        ? 'bg-mint-300 border-forest-700 text-forest-900 scale-105'
+                        ? 'bg-mint-300 border-forest-700 text-forest-900 scale-105 shadow-soft'
                         : 'bg-cream-100 border-dashed border-forest-400 text-forest-600 hover:bg-honey-100'
                     }`}
                   >
-                    {ok ? <Check className="w-7 h-7 mx-auto" /> : i + 1}
+                    {ok ? <Check className="w-8 h-8 mx-auto" /> : i + 1}
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="space-y-3 py-2">
-                <div className="h-6 rounded-full bg-cream-200 overflow-hidden border border-cream-300 relative">
-                  <div
-                    className="h-full bg-mint-400 transition-all duration-150"
-                    style={{ width: `${zipLevel}%` }}
-                  />
+              <div className="space-y-4 py-2">
+                <div className="h-7 rounded-full bg-cream-200 overflow-hidden border-2 border-cream-300">
+                  <div className="h-full bg-mint-400 transition-all duration-150" style={{ width: `${zipLevel}%` }} />
                 </div>
                 <input
                   type="range"
@@ -275,9 +285,9 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
                     if (v >= 100) playChime('success', config.soundEnabled);
                   }}
                   aria-label="Zip jacket slider"
-                  className="w-full accent-forest-700 h-8 cursor-pointer"
+                  className="w-full accent-forest-700 h-10 cursor-pointer"
                 />
-                <div className="flex justify-between text-xs font-bold text-forest-500">
+                <div className="flex justify-between text-xs font-extrabold text-forest-600">
                   <span>{es ? 'Abierto' : 'Open'}</span>
                   <span>{zipLevel}%</span>
                   <span>{es ? '¡Cerrado!' : 'Zipped!'}</span>
@@ -291,7 +301,7 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
                 finishRound();
               }}
               disabled={!fastenerDone}
-              className="btn-primary w-full text-base py-3"
+              className="btn-mint w-full text-base py-3.5"
             >
               {roundIdx + 1 >= totalScenarios
                 ? (es ? '¡Terminar aventura!' : 'Finish Dress-Up Adventure!')
