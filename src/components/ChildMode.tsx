@@ -16,8 +16,7 @@ import { BrandMark } from '@/components/Mascots';
 import { StorybookCharacter, WorldScene } from '@/components/StorybookArt';
 import { CharacterPortrait } from '@/components/AnimatedCharacter';
 import { getCharacterForActivity } from '@/lib/activityRegistry';
-
-const base = import.meta.env.BASE_URL;
+import { ART_ASSETS } from '@/lib/artAssets';
 
 export default function ChildMode() {
   const { activePatient, activePlan, launchGame, setMode, stickersEarned } = useStudio();
@@ -57,7 +56,7 @@ export default function ChildMode() {
       <div className="absolute inset-0">
         <WorldScene theme={activePatient.preferredTheme === 'garden' ? 'woodland' : activePatient.preferredTheme} />
         <img
-          src={`${base}art/child-river-map.jpg`}
+          src={ART_ASSETS.childRiverMap}
           alt=""
           className="absolute inset-0 w-full h-full object-cover"
         />

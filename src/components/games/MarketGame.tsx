@@ -9,6 +9,7 @@ import { WorldScene } from '@/components/StorybookArt';
 import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
+import { ART_ASSETS } from '@/lib/artAssets';
 import type { PlayableGameProps } from '@/components/games/types';
 
 interface StoreItem {
@@ -159,7 +160,7 @@ export default function MarketGame({ config, onTrial, onComplete }: PlayableGame
       <div className="relative h-28 sm:h-36 overflow-hidden">
         <WorldScene theme="woodland" className="absolute inset-0" />
         <img
-          src="/doodleraft/art/river-market.jpg"
+          src={ART_ASSETS.riverMarket}
           alt="Little River Market scene"
           className="absolute inset-0 w-full h-full object-cover object-center"
           onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}

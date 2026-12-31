@@ -4,6 +4,7 @@
  * Falls back gracefully to vector Daisy if the image cannot load. */
 
 import { useState } from 'react';
+import { ART_ASSETS } from '@/lib/artAssets';
 
 export interface DaisyWornLayers {
   top?: 'raincoat' | 'coat' | 'tshirt' | 'windbreaker' | 'swimsuit' | 'pajamas' | 'partyvest' | 'uniform';
@@ -26,7 +27,6 @@ interface Props {
   className?: string;
 }
 
-const base = import.meta.env.BASE_URL;
 const INK = '#2C241E';
 
 export default function DaisyFullBodyRig({
@@ -60,7 +60,7 @@ export default function DaisyFullBodyRig({
       {/* Lush Watercolor Bare Daisy (NO clothes until child places them!) */}
       {!imgFailed ? (
         <img
-          src={`${base}art/daisy-bare.png`}
+          src={ART_ASSETS.daisyBare}
           alt="Daisy the Dinosaur"
           onError={() => setImgFailed(true)}
           draggable={false}

@@ -9,6 +9,7 @@ import {
   RefreshCw, X, Heart, Eye, AlertCircle, Save, Brush,
 } from 'lucide-react';
 import ArtStudioCanvas from '@/components/art/ArtStudioCanvas';
+import { ART_ASSETS } from '@/lib/artAssets';
 import type { DisciplineKey } from '@/lib/worksheets';
 import {
   ALL_WORKSHEET_TEMPLATES,
@@ -193,7 +194,7 @@ export default function Printables() {
         <div className="flex items-center gap-4 min-w-0">
           <div className="hidden sm:block shrink-0 w-24 h-24 rounded-2xl overflow-hidden border-2 border-white shadow-card bg-cream-50">
             <img
-              src="/doodleraft/art/library-finn-fox.jpg"
+              src={ART_ASSETS.libraryFinnFox}
               alt="Finn the Fox in the DoodleRaft Woodland Library"
               className="w-full h-full object-cover"
               onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}

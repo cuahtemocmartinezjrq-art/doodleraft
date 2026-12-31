@@ -9,6 +9,7 @@ import { WorldScene } from '@/components/StorybookArt';
 import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { pickLine, playChime, speakPrompt } from '@/lib/sound';
+import { ART_ASSETS } from '@/lib/artAssets';
 import type { PlayableGameProps } from '@/components/games/types';
 import type { ThemeId } from '@/lib/gameCatalog';
 
@@ -187,7 +188,7 @@ export default function RiverRescueGame({ config, onTrial, onComplete }: Playabl
           className="absolute inset-0"
         />
         <img
-          src="/doodleraft/art/river-rescue.jpg"
+          src={ART_ASSETS.riverRescue}
           alt="River Rescue illustrated environment"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-85 pointer-events-none"
           onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}

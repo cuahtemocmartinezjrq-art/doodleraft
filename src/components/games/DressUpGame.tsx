@@ -11,6 +11,7 @@ import DaisyFullBodyRig, { type DaisyMood, type DaisyWornLayers } from '@/compon
 import { GameArt } from '@/components/games/GameArt';
 import { SparkleBurst, SpeechBubble } from '@/components/games/CelebrationFX';
 import { playChime, speakPrompt } from '@/lib/sound';
+import { ART_ASSETS } from '@/lib/artAssets';
 import type { PlayableGameProps } from '@/components/games/types';
 
 type ScenarioId = 'rainy' | 'snowy' | 'sunny' | 'windy' | 'bedtime' | 'school' | 'swimming' | 'party' | 'cold';
@@ -374,7 +375,7 @@ export default function DressUpGame({ config, onTrial, onComplete }: PlayableGam
           }`}
         >
           <img
-            src={scenario === 'rainy' ? '/doodleraft/art/rainy-woodland-bg.jpg' : '/doodleraft/art/child-river-map.jpg'}
+            src={scenario === 'rainy' ? ART_ASSETS.rainyWoodlandBg : ART_ASSETS.childRiverMap}
             alt="DoodleRaft storybook environment"
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
             className="absolute inset-0 w-full h-full object-cover object-center opacity-85 pointer-events-none"

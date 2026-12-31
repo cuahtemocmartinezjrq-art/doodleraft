@@ -17,6 +17,7 @@ import { buildPlanFromGuided, createDefaultGameConfig, DEFAULT_GUIDED_INPUT } fr
 import { CharacterPortrait } from '@/components/AnimatedCharacter';
 import { getCharacterForActivity } from '@/lib/activityRegistry';
 import { matchBundleForGoal } from '@/lib/playPracticePrint';
+import { ART_ASSETS } from '@/lib/artAssets';
 
 export type StudioView = 'studio' | 'copilot' | 'games' | 'printables' | 'planner' | 'progress' | 'social' | 'settings';
 
@@ -247,7 +248,7 @@ export default function Studio({ goView }: Props) {
               {/* Integrated Ollie & Daisy watercolor illustration */}
               <div className="hidden sm:flex shrink-0 w-36 h-24 rounded-2xl overflow-hidden border-2 border-white shadow-card bg-cream-50 items-center justify-center">
                 <img
-                  src="/doodleraft/art/studio-ollie-dino.jpg"
+                  src={ART_ASSETS.studioOllieDino}
                   alt="Ollie the Otter and Daisy the Dinosaur"
                   className="w-full h-full object-cover object-center"
                   onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
