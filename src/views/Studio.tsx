@@ -308,7 +308,7 @@ export default function Studio({ goView }: Props) {
 
           {/* Illustrated River-Journey Session Timeline */}
           <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h2 className="font-display font-bold text-xl text-forest-800">Session Journey</h2>
               <div className="flex items-center gap-2 flex-wrap">
                 <button

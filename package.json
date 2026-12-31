@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "test": "node --test --experimental-strip-types src/lib/worksheetGenerator.test.ts src/lib/activityRegistry.test.ts"
+    "test": "node --test --experimental-strip-types src/lib/worksheetGenerator.test.ts src/lib/activityRegistry.test.ts src/lib/clinicalScoring.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",

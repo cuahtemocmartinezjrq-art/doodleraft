@@ -35,7 +35,17 @@ export default function GameHost() {
   const [paused, setPaused] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const [summary, setSummary] = useState<string | null>(null);
-  const [stats, setStats] = useState({ trials: 0, independent: 0, prompted: 0, incorrect: 0, responseTotalMs: 0, responseCount: 0, cues: [] as string[] });
+  const [stats, setStats] = useState({
+    trials: 0,
+    independent: 0,
+    prompted: 0,
+    incorrect: 0,
+    retried: 0,
+    skipped: 0,
+    responseTotalMs: 0,
+    responseCount: 0,
+    cues: [] as string[],
+  });
 
   if (!launchingGame || !config) return null;
 
@@ -48,22 +58,29 @@ export default function GameHost() {
       independent: prev.independent + (outcome === 'independent' ? 1 : 0),
       prompted: prev.prompted + (outcome === 'prompted' ? 1 : 0),
       incorrect: prev.incorrect + (outcome === 'incorrect' ? 1 : 0),
+      retried: prev.retried + (outcome === 'retried' ? 1 : 0),
+      skipped: prev.skipped + (outcome === 'skipped' ? 1 : 0),
       responseTotalMs: prev.responseTotalMs + (responseMs ?? 0),
       responseCount: prev.responseCount + (responseMs ? 1 : 0),
       cues: cue && !prev.cues.includes(cue) ? [...prev.cues, cue] : prev.cues,
     }));
   };
 
-  const commitSession = (completed: boolean, note?: string) => {
-    if (stats.trials === 0 && !completed) return;
+  const commitSession = (completed: boolean, note?: string, extraSkipped = 0) => {
+    const totalSkipped = stats.skipped + extraSkipped;
+    const totalTrials = stats.trials + extraSkipped;
+    if (totalTrials === 0 && !completed) return;
     logTrialSession({
       discipline: entry?.disciplines[0] ?? 'OT',
       activityTitle: entry?.title ?? config.title,
       gameId: config.gameId,
-      trials: Math.max(stats.trials, completed ? 1 : 0),
-      independentCorrect: stats.independent || (completed && stats.trials === 0 ? 1 : 0),
+      goalLabel: config.goalLabel,
+      trials: totalTrials,
+      independentCorrect: stats.independent,
       prompted: stats.prompted,
       incorrect: stats.incorrect,
+      retried: stats.retried,
+      skipped: totalSkipped,
       avgResponseMs: stats.responseCount ? Math.round(stats.responseTotalMs / stats.responseCount) : undefined,
       assistanceLevel: config.assistanceLevel ?? 'minimal',
       cuesUsed: stats.cues,
@@ -116,10 +133,10 @@ export default function GameHost() {
   };
 
   const suggestAdjustment = () => {
-    if (stats.trials < 3) return null;
+    if (stats.trials < 3 || config.showHints) return null;
     const indRate = stats.independent / stats.trials;
     if (indRate >= 0.85 && config.difficulty !== 'challenge') {
-      return { text: 'Strong independence — consider trying Challenge mode.', next: 'challenge' as DifficultyLevel };
+      return { text: 'Strong unprompted accuracy — consider trying Challenge mode.', next: 'challenge' as DifficultyLevel };
     }
     if (indRate < 0.5 && config.difficulty !== 'easy') {
       return { text: 'Extra support may help — consider trying Easy mode.', next: 'easy' as DifficultyLevel };
@@ -167,7 +184,7 @@ export default function GameHost() {
             </button>
             <button
               onClick={() => {
-                commitSession(false, 'Skipped or declined by learner/therapist');
+                commitSession(false, 'Skipped or declined by learner/therapist', 1);
                 closeGame();
               }}
               className="btn-ghost !px-2.5 !py-1.5 min-h-[44px] text-xs"

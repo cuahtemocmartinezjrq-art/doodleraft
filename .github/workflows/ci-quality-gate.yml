@@ -1,0 +1,33 @@
+name: DoodleRaft CI Quality Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit & regression tests
+        run: npm test
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+      - name: Run ESLint
+        run: npm run lint
+      - name: Production build (GitHub Pages base path)
+        env:
+          GITHUB_PAGES: "true"
+        run: npm run build
+      - name: Verify built dist assets
+        run: |
+          test -f dist/index.html
+          ls -la dist/assets/
