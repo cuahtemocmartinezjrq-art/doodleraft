@@ -1,0 +1,113 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Nunito"', 'ui-rounded', 'system-ui', 'sans-serif'],
+      },
+      colors: {
+        cream: {
+          50: '#FDFCF9',
+          100: '#F8F6EF',
+          200: '#EFEBE0',
+          300: '#E2DCCB',
+        },
+        forest: {
+          50: '#EEF5F4',
+          100: '#D6E8E5',
+          200: '#AED1CC',
+          300: '#7FB2AA',
+          400: '#4F8B82',
+          500: '#2E665E',
+          600: '#22524C',
+          700: '#183F3B',
+          800: '#12312E',
+          900: '#0C2220',
+        },
+        mint: {
+          50: '#F1F9F6',
+          100: '#DEF1EA',
+          200: '#BDE3D5',
+          300: '#91C9B5',
+          400: '#64B197',
+          500: '#42957A',
+          600: '#317660',
+        },
+        honey: {
+          50: '#FFFBF0',
+          100: '#FEF2D1',
+          200: '#FBE1A0',
+          300: '#F6CE75',
+          400: '#EBB647',
+          500: '#CE9623',
+          600: '#9E6F13',
+        },
+        coral: {
+          50: '#FDF4F2',
+          100: '#F9E3DE',
+          200: '#F3C7BD',
+          300: '#ECA99B',
+          400: '#E08370',
+          500: '#C9634F',
+          600: '#A54837',
+          700: '#823628',
+        },
+        river: {
+          50: '#F1F9F6',
+          100: '#DEF1EA',
+          200: '#BDE3D5',
+          300: '#91C9B5',
+          400: '#64B197',
+          500: '#42957A',
+          600: '#22524C',
+          700: '#183F3B',
+          800: '#12312E',
+          900: '#0C2220',
+        },
+        sun: {
+          100: '#FEF2D1',
+          300: '#F6CE75',
+          400: '#EBB647',
+          500: '#CE9623',
+          600: '#9E6F13',
+        },
+        sky: {
+          100: '#E5F2F8',
+          200: '#C4E2F0',
+          300: '#92CAE4',
+          400: '#5AAFD6',
+          500: '#3390BB',
+          600: '#236F94',
+        },
+      },
+      boxShadow: {
+        soft: '0 2px 10px -2px rgba(24, 63, 59, 0.06), 0 1px 3px rgba(24, 63, 59, 0.04)',
+        card: '0 4px 20px -4px rgba(24, 63, 59, 0.08), 0 1px 2px rgba(24, 63, 59, 0.04)',
+        float: '0 12px 32px -8px rgba(24, 63, 59, 0.14)',
+      },
+      keyframes: {
+        bob: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-5px)' },
+        },
+        popIn: {
+          '0%': { opacity: '0', transform: 'scale(0.95) translateY(6px)' },
+          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        wave: {
+          '0%, 100%': { transform: 'rotate(0deg)' },
+          '25%': { transform: 'rotate(8deg)' },
+          '75%': { transform: 'rotate(-6deg)' },
+        },
+      },
+      animation: {
+        bob: 'bob 3.2s ease-in-out infinite',
+        'pop-in': 'popIn 0.25s ease-out both',
+        wave: 'wave 2.4s ease-in-out infinite',
+      },
+    },
+  },
+  plugins: [],
+};

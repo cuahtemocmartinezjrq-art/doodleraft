@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #F8F6EF;
+    color: #183F3B;
+  }
+  body {
+    @apply bg-cream-100 text-forest-700 antialiased font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl border border-cream-300/80 shadow-soft;
+  }
+  .card-play {
+    @apply bg-white rounded-3xl border-2 border-mint-200 shadow-card;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500/40 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
+  }
+  .btn-primary {
+    @apply btn bg-forest-700 text-cream-50 hover:bg-forest-600 shadow-soft;
+  }
+  .btn-mint {
+    @apply btn bg-mint-300 text-forest-800 hover:bg-mint-400 hover:text-white shadow-soft font-bold;
+  }
+  .btn-honey {
+    @apply btn bg-honey-300 text-forest-800 hover:bg-honey-400 shadow-soft font-bold;
+  }
+  .btn-secondary {
+    @apply btn bg-white text-forest-700 border border-cream-300 hover:bg-cream-50 hover:border-mint-300;
+  }
+  .btn-ghost {
+    @apply btn text-forest-600 hover:bg-cream-200/70;
+  }
+  .btn-coral {
+    @apply btn bg-coral-300 text-forest-900 hover:bg-coral-400 hover:text-white shadow-soft font-bold;
+  }
+  .input {
+    @apply w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-forest-800 placeholder-forest-400/70 focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-mint-300/50 transition;
+  }
+  .label {
+    @apply block text-[11px] font-bold uppercase tracking-wider text-forest-500 mb-1.5;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border border-cream-300 bg-white text-forest-700 hover:border-mint-400 hover:bg-mint-50 transition;
+  }
+  .chip-active {
+    @apply bg-forest-700 text-cream-50 border-forest-700;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D8D1C0;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #91C9B5;
+}
